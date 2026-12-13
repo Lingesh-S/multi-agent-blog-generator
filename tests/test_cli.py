@@ -189,3 +189,100 @@ def test_batch_skips_entries_with_invalid_word_count(orchestrator, tmp_path):
     assert result.output.count("word_count must be") == 2
     assert [call["topic"] for call in orchestrator.calls] == ["Coffee"]
     assert orchestrator.calls[0]["word_count"] == 800
+
+
+class FakeResponse:
+    def __init__(self, status_code=200, payload=None):
+        self.status_code = status_code
+        self._payload = payload or {}
+
+    def json(self):
+        return self._payload
+
+
+@pytest.fixture
+def check_env(monkeypatch):
+    class Settings:
+        llm_provider = "ollama"
+        llm_model = "llama3"
+        search_provider = "duckduckgo"
+        ollama_base_url = "http://ollama.test"
+
+    settings = Settings()
+    monkeypatch.setattr(cli_main, "get_settings", lambda: settings)
+    monkeypatch.setattr(cli_main, "validate_configuration", lambda: (True, None))
+    return settings
+
+
+def _patch_ollama(monkeypatch, response=None, error=None):
+    import requests
+
+    def fake_get(url, timeout):
+        assert url == "http://ollama.test/api/tags"
+        if error:
+            raise error
+        return response
+
+    monkeypatch.setattr(requests, "get", fake_get)
+
+
+def test_check_reports_available_model(check_env, monkeypatch):
+    models = {"models": [{"name": "llama3:latest"}, {"name": "mistral:7b"}]}
+    _patch_ollama(monkeypatch, FakeResponse(200, models))
+
+    result = CliRunner().invoke(cli_main.cli, ["check"])
+
+    assert result.exit_code == 0
+    assert "Configuration valid" in result.output
+    assert "Connected to Ollama" in result.output
+    assert "Model 'llama3' available" in result.output
+
+
+def test_check_reports_missing_model(check_env, monkeypatch):
+    _patch_ollama(monkeypatch, FakeResponse(200, {"models": [{"name": "mistral:7b"}]}))
+
+    result = CliRunner().invoke(cli_main.cli, ["check"])
+
+    assert "Model 'llama3' not found" in result.output
+    assert "Available: mistral" in result.output
+
+
+def test_check_reports_ollama_error_status(check_env, monkeypatch):
+    _patch_ollama(monkeypatch, FakeResponse(503))
+
+    result = CliRunner().invoke(cli_main.cli, ["check"])
+
+    assert result.exit_code == 0
+    assert "Ollama returned status 503" in result.output
+
+
+def test_check_reports_unreachable_ollama(check_env, monkeypatch):
+    _patch_ollama(monkeypatch, error=ConnectionError("refused"))
+
+    result = CliRunner().invoke(cli_main.cli, ["check"])
+
+    assert result.exit_code == 0
+    assert "Cannot connect to Ollama: refused" in result.output
+    assert "Check complete" in result.output
+
+
+def test_check_skips_ollama_for_other_providers(check_env, monkeypatch):
+    check_env.llm_provider = "openai"
+    _patch_ollama(monkeypatch, error=AssertionError("ollama should not be queried"))
+
+    result = CliRunner().invoke(cli_main.cli, ["check"])
+
+    assert result.exit_code == 0
+    assert "Ollama Connection" not in result.output
+
+
+def test_check_shows_configuration_error(check_env, monkeypatch):
+    monkeypatch.setattr(
+        cli_main, "validate_configuration", lambda: (False, "Missing required API keys: x")
+    )
+    check_env.llm_provider = "openai"
+
+    result = CliRunner().invoke(cli_main.cli, ["check"])
+
+    assert result.exit_code == 0
+    assert "Configuration error: Missing required API keys: x" in result.output
