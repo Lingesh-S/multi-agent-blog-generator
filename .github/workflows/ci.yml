@@ -21,8 +21,9 @@ jobs:
           cache-dependency-path: |
             requirements.txt
             requirements-dev.txt
+            constraints.txt
       - name: Install dependencies
-        run: pip install -r requirements.txt pytest pytest-cov ruff
+        run: pip install -r requirements.txt pytest pytest-cov ruff -c constraints.txt
       - name: Lint
         run: ruff check .
       - name: Test
