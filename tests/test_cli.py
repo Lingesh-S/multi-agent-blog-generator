@@ -286,3 +286,22 @@ def test_check_shows_configuration_error(check_env, monkeypatch):
 
     assert result.exit_code == 0
     assert "Configuration error: Missing required API keys: x" in result.output
+
+
+def test_check_reports_missing_dependency(check_env, monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def fake_import(name, *args, **kwargs):
+        if name == "ddgs":
+            raise ImportError(name)
+        return real_import(name, *args, **kwargs)
+
+    check_env.llm_provider = "openai"
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+
+    result = CliRunner().invoke(cli_main.cli, ["check"])
+
+    assert "DuckDuckGo Search (ddgs) not installed" in result.output
+    assert "FastAPI" in result.output
