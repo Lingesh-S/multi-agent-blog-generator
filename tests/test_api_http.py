@@ -43,6 +43,15 @@ def test_health_endpoint(client):
 
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+    assert set(response.json()) == {"status", "application", "version"}
+
+
+def test_health_is_documented_in_openapi(client):
+    test_client, _ = client
+    schema = test_client.get("/openapi.json").json()
+
+    ref = schema["paths"]["/health"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
+    assert ref["$ref"].endswith("/HealthResponse")
 
 
 def test_dashboard_is_served(client):
