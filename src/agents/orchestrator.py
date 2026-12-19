@@ -188,7 +188,7 @@ class MultiAgentOrchestrator:
 
         # Log quality score if available
         quality_score = result.get("quality_score")
-        if quality_score:
+        if quality_score is not None:
             self.logger.info(f"Quality Score: {quality_score:.2f}")
 
         self.logger.info("=" * 50)
