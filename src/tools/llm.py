@@ -10,6 +10,24 @@ from abc import ABC, abstractmethod
 from src.config import get_llm_config
 
 
+def _content_to_text(content) -> str:
+    """
+    Chat models may return a list of content blocks instead of a string
+    (for example reasoning models); keep only the text parts.
+    """
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    parts = []
+    for block in content:
+        if isinstance(block, str):
+            parts.append(block)
+        elif isinstance(block, dict) and block.get("type") == "text":
+            parts.append(block.get("text", ""))
+    return "".join(parts)
+
+
 class BaseLLMProvider(ABC):
     """Abstract base class for LLM providers"""
 
@@ -64,7 +82,7 @@ class OllamaProvider(BaseLLMProvider):
             )
 
             response = llm.invoke(prompt)
-            return response.content
+            return _content_to_text(response.content)
 
         except Exception as e:
             self.logger.error(f"Ollama generation failed: {str(e)}")
@@ -109,7 +127,7 @@ class OpenAIProvider(BaseLLMProvider):
             )
 
             response = llm.invoke(prompt)
-            return response.content
+            return _content_to_text(response.content)
 
         except Exception as e:
             self.logger.error(f"OpenAI generation failed: {str(e)}")
