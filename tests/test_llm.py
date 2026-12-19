@@ -145,3 +145,30 @@ def test_concurrent_calls_keep_their_own_settings(fake_models, config, tokens_fi
         assert calls[prompt]["temperature"] == temperature
         assert calls[prompt][tokens_field] == max_tokens
     assert "temperature" not in vars(fake_models[0])
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"provider": "ollama", "model": "llama3"},
+        {"provider": "openai", "model": "gpt-4o", "api_key": "sk-test"},
+    ],
+)
+def test_generate_joins_content_blocks_into_text(fake_models, config):
+    llm = LLMProvider(config)
+    blocks = [
+        {"type": "reasoning", "summary": []},
+        {"type": "text", "text": "Hello "},
+        "there",
+        {"type": "text", "text": "!"},
+    ]
+    fake_models[0].invoke = lambda prompt: SimpleNamespace(content=blocks)
+
+    assert llm.generate("hi") == "Hello there!"
+
+
+def test_generate_returns_empty_string_for_missing_content(fake_models):
+    llm = LLMProvider({"provider": "ollama", "model": "llama3"})
+    fake_models[0].invoke = lambda prompt: SimpleNamespace(content=None)
+
+    assert llm.generate("hi") == ""
