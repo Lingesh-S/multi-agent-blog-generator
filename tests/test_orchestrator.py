@@ -130,3 +130,25 @@ def test_iterative_orchestrator_stops_when_editor_gives_no_score(agents):
 
     assert agents["writer"].calls == 1
     assert result["blog_post"] == "A finished post."
+
+
+def test_summary_logs_zero_quality_score(agents, caplog):
+    agents["editor"].update = {"quality_score": 0.0, "needs_revision": False}
+
+    with caplog.at_level("INFO", logger="orchestrator"):
+        MultiAgentOrchestrator().run(topic="Community solar")
+
+    assert "Quality Score: 0.00" in caplog.text
+
+
+def test_summary_logs_blog_metadata(agents, caplog):
+    agents["writer"].update = {
+        "blog_post": "A finished post.",
+        "blog_metadata": {"word_count": 640, "estimated_reading_time": 3},
+    }
+
+    with caplog.at_level("INFO", logger="orchestrator"):
+        MultiAgentOrchestrator().run(topic="Community solar")
+
+    assert "Word Count: 640" in caplog.text
+    assert "Reading Time: 3 min" in caplog.text
