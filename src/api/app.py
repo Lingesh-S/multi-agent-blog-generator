@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from src.agents.orchestrator import MultiAgentOrchestrator
 from src.api.routes import router
+from src.api.schemas import HealthResponse
 from src.config import get_settings
 
 settings = get_settings()
@@ -67,7 +68,7 @@ if settings.rate_limit_enabled:
         return await call_next(request)
 
 
-@app.get("/health", tags=["system"])
+@app.get("/health", response_model=HealthResponse, tags=["system"])
 def health() -> dict:
     return {
         "status": "ok",
