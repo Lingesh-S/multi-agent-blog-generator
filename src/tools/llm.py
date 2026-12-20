@@ -45,14 +45,19 @@ class BaseLLMProvider(ABC):
 class OllamaProvider(BaseLLMProvider):
     """Ollama local LLM provider"""
 
-    def __init__(self, model: str, base_url: str):
+    def __init__(self, model: str, base_url: str, timeout: float | None = None):
         from langchain_ollama import ChatOllama
 
         self.model = model
         self.base_url = base_url
+        options = {}
+        if timeout is not None:
+            # ChatOllama hands client_kwargs to its httpx client
+            options["client_kwargs"] = {"timeout": timeout}
         self.llm = ChatOllama(
             model=model,
-            base_url=base_url
+            base_url=base_url,
+            **options
         )
         self.logger = logging.getLogger("llm.ollama")
         self.logger.info(f"Initialized Ollama with model: {model}")
@@ -92,13 +97,17 @@ class OllamaProvider(BaseLLMProvider):
 class OpenAIProvider(BaseLLMProvider):
     """OpenAI API provider"""
 
-    def __init__(self, model: str, api_key: str):
+    def __init__(self, model: str, api_key: str, timeout: float | None = None):
         from langchain_openai import ChatOpenAI
 
         self.model = model
+        options = {}
+        if timeout is not None:
+            options["timeout"] = timeout
         self.llm = ChatOpenAI(
             model=model,
-            api_key=api_key
+            api_key=api_key,
+            **options
         )
         self.logger = logging.getLogger("llm.openai")
         self.logger.info(f"Initialized OpenAI with model: {model}")
@@ -153,17 +162,18 @@ class LLMProvider:
 
         provider_type = config["provider"]
         model = config["model"]
+        timeout = config.get("timeout")
 
         # Initialize appropriate provider
         if provider_type == "ollama":
             base_url = config.get("base_url", "http://localhost:11434")
-            self.provider = OllamaProvider(model=model, base_url=base_url)
+            self.provider = OllamaProvider(model=model, base_url=base_url, timeout=timeout)
 
         elif provider_type == "openai":
             api_key = config.get("api_key")
             if not api_key:
                 raise ValueError("OpenAI API key required but not provided")
-            self.provider = OpenAIProvider(model=model, api_key=api_key)
+            self.provider = OpenAIProvider(model=model, api_key=api_key, timeout=timeout)
 
         else:
             raise ValueError(f"Unknown LLM provider: {provider_type}")

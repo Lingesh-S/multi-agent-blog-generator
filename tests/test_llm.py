@@ -172,3 +172,27 @@ def test_generate_returns_empty_string_for_missing_content(fake_models):
     fake_models[0].invoke = lambda prompt: SimpleNamespace(content=None)
 
     assert llm.generate("hi") == ""
+
+
+def test_ollama_passes_timeout_to_http_client(fake_models):
+    LLMProvider({"provider": "ollama", "model": "llama3", "timeout": 30})
+
+    assert fake_models[0].kwargs["client_kwargs"] == {"timeout": 30}
+
+
+def test_openai_passes_timeout(fake_models):
+    LLMProvider({"provider": "openai", "model": "gpt-4o", "api_key": "sk-test", "timeout": 30})
+
+    assert fake_models[0].kwargs["timeout"] == 30
+
+
+def test_timeout_reaches_real_ollama_client():
+    provider = OllamaProvider(model="llama3", base_url="http://localhost:11434", timeout=12)
+
+    assert provider.llm._client._client.timeout.read == 12
+
+
+def test_timeout_reaches_real_openai_client():
+    provider = OpenAIProvider(model="gpt-4o", api_key="sk-test", timeout=12)
+
+    assert provider.llm.request_timeout == 12
