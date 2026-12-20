@@ -80,6 +80,7 @@ def test_config_helpers_expose_provider_settings(use_settings):
         llm_provider="openai",
         llm_model="gpt-4o-mini",
         openai_api_key="key",
+        llm_timeout=45,
         search_provider="serper",
         search_max_results=3,
     )
@@ -90,6 +91,7 @@ def test_config_helpers_expose_provider_settings(use_settings):
     assert llm_config["provider"] == "openai"
     assert llm_config["model"] == "gpt-4o-mini"
     assert llm_config["api_key"] == "key"
+    assert llm_config["timeout"] == 45
     assert search_config["provider"] == "serper"
     assert search_config["max_results"] == 3
 

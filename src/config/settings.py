@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     llm_model: str = Field(default="llama3", description="Model name")
     llm_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
     llm_max_tokens: int = Field(default=2000, gt=0)
+    llm_timeout: int = Field(default=300, ge=1, description="Seconds to wait for an LLM reply")
 
     # OpenAI Configuration
     openai_api_key: str | None = Field(default=None, description="OpenAI API key")
@@ -182,6 +183,7 @@ def get_llm_config() -> dict:
         "model": settings.llm_model,
         "temperature": settings.llm_temperature,
         "max_tokens": settings.llm_max_tokens,
+        "timeout": settings.llm_timeout,
         "api_key": settings.openai_api_key,
         "base_url": settings.ollama_base_url
     }
