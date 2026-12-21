@@ -180,6 +180,18 @@ def test_ollama_passes_timeout_to_http_client(fake_models):
     assert fake_models[0].kwargs["client_kwargs"] == {"timeout": 30}
 
 
+def test_ollama_passes_context_size(fake_models):
+    LLMProvider({"provider": "ollama", "model": "llama3", "num_ctx": 4096})
+
+    assert fake_models[0].kwargs["num_ctx"] == 4096
+
+
+def test_context_size_reaches_real_ollama_model():
+    provider = OllamaProvider(model="llama3", base_url="http://localhost:11434", num_ctx=4096)
+
+    assert provider.llm.num_ctx == 4096
+
+
 def test_openai_passes_timeout(fake_models):
     LLMProvider({"provider": "openai", "model": "gpt-4o", "api_key": "sk-test", "timeout": 30})
 

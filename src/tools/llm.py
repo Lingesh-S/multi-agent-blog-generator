@@ -45,7 +45,13 @@ class BaseLLMProvider(ABC):
 class OllamaProvider(BaseLLMProvider):
     """Ollama local LLM provider"""
 
-    def __init__(self, model: str, base_url: str, timeout: float | None = None):
+    def __init__(
+        self,
+        model: str,
+        base_url: str,
+        timeout: float | None = None,
+        num_ctx: int | None = None
+    ):
         from langchain_ollama import ChatOllama
 
         self.model = model
@@ -54,6 +60,10 @@ class OllamaProvider(BaseLLMProvider):
         if timeout is not None:
             # ChatOllama hands client_kwargs to its httpx client
             options["client_kwargs"] = {"timeout": timeout}
+        if num_ctx is not None:
+            # Otherwise Ollama uses its server-wide context length, which can be
+            # large enough to push a small model off the GPU
+            options["num_ctx"] = num_ctx
         self.llm = ChatOllama(
             model=model,
             base_url=base_url,
@@ -167,7 +177,12 @@ class LLMProvider:
         # Initialize appropriate provider
         if provider_type == "ollama":
             base_url = config.get("base_url", "http://localhost:11434")
-            self.provider = OllamaProvider(model=model, base_url=base_url, timeout=timeout)
+            self.provider = OllamaProvider(
+                model=model,
+                base_url=base_url,
+                timeout=timeout,
+                num_ctx=config.get("num_ctx")
+            )
 
         elif provider_type == "openai":
             api_key = config.get("api_key")

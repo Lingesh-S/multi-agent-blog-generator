@@ -32,6 +32,7 @@ class Settings(BaseSettings):
 
     # Ollama Configuration
     ollama_base_url: str = Field(default="http://localhost:11434")
+    ollama_num_ctx: int = Field(default=8192, ge=2048, description="Context window in tokens")
 
     # Search Configuration
     search_provider: str = Field(default="duckduckgo")
@@ -185,7 +186,8 @@ def get_llm_config() -> dict:
         "max_tokens": settings.llm_max_tokens,
         "timeout": settings.llm_timeout,
         "api_key": settings.openai_api_key,
-        "base_url": settings.ollama_base_url
+        "base_url": settings.ollama_base_url,
+        "num_ctx": settings.ollama_num_ctx
     }
 
 

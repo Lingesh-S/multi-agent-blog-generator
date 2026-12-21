@@ -54,6 +54,7 @@ Settings are loaded from environment variables or a local `.env` file. Copy `.en
 | `LLM_MODEL` | `llama3` | Model name for the selected provider; Ollama names without a tag mean `:latest`, e.g. use `llama3:8b` for another tag |
 | `OPENAI_API_KEY` | unset | Required when using OpenAI |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server address |
+| `OLLAMA_NUM_CTX` | `8192` | Ollama context window in tokens; larger values use more memory and can slow generation |
 | `SEARCH_PROVIDER` | `duckduckgo` | `duckduckgo`, `serper`, or `tavily` |
 | `SERPER_API_KEY` / `TAVILY_API_KEY` | unset | Required by the matching search provider |
 | `CACHE_ENABLED` | `true` | Enable successful search result caching |
