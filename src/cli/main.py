@@ -146,8 +146,8 @@ def check():
                 console.print(f"  - Available models: {len(models)}")
 
                 # Check if configured model exists
-                model_names = [m.get("name", "").split(":")[0] for m in models]
-                if settings.llm_model in model_names:
+                model_names = [m.get("name", "") for m in models]
+                if _with_default_tag(settings.llm_model) in model_names:
                     console.print(f"  ✓ Model '{settings.llm_model}' available")
                 else:
                     console.print(f"  ✗ Model '{settings.llm_model}' not found")
@@ -231,6 +231,12 @@ def batch(config_file):
             console.print(f"[red]✗ Error: {str(e)}[/red]")
 
     console.print("\n[bold green]Batch processing complete![/bold green]")
+
+
+def _with_default_tag(model: str) -> str:
+    """Ollama resolves a model name without a tag to :latest"""
+    # Only look after the last slash, a registry host can contain a port
+    return model if ":" in model.rsplit("/", 1)[-1] else f"{model}:latest"
 
 
 def _display_results(result: dict, format: str, output_path: str = None):

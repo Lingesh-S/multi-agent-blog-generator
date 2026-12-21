@@ -51,7 +51,7 @@ Settings are loaded from environment variables or a local `.env` file. Copy `.en
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `LLM_PROVIDER` | `ollama` | `ollama` or `openai` |
-| `LLM_MODEL` | `llama3` | Model name for the selected provider |
+| `LLM_MODEL` | `llama3` | Model name for the selected provider; Ollama names without a tag mean `:latest`, e.g. use `llama3:8b` for another tag |
 | `OPENAI_API_KEY` | unset | Required when using OpenAI |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server address |
 | `SEARCH_PROVIDER` | `duckduckgo` | `duckduckgo`, `serper`, or `tavily` |

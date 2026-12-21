@@ -244,7 +244,29 @@ def test_check_reports_missing_model(check_env, monkeypatch):
     result = CliRunner().invoke(cli_main.cli, ["check"])
 
     assert "Model 'llama3' not found" in result.output
-    assert "Available: mistral" in result.output
+    assert "Available: mistral:7b" in result.output
+
+
+@pytest.mark.parametrize(
+    ("configured", "installed", "available"),
+    [
+        ("mistral:7b", "mistral:7b", True),
+        ("llama3:latest", "llama3:latest", True),
+        ("mistral:7b", "mistral:latest", False),
+        # Ollama resolves a name without a tag to :latest, not to any tag
+        ("llama3", "llama3:8b", False),
+        ("registry.test:5000/team/llama3", "registry.test:5000/team/llama3:latest", True),
+    ],
+)
+def test_check_compares_model_tags(check_env, monkeypatch, configured, installed, available):
+    check_env.llm_model = configured
+    _patch_ollama(monkeypatch, FakeResponse(200, {"models": [{"name": installed}]}))
+
+    result = CliRunner().invoke(cli_main.cli, ["check"])
+
+    assert result.exit_code == 0
+    status = "available" if available else "not found"
+    assert f"Model '{configured}' {status}" in result.output
 
 
 def test_check_reports_ollama_error_status(check_env, monkeypatch):
