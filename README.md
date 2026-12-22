@@ -8,6 +8,7 @@ Research a topic and turn it into an edited blog post with a coordinated team of
 - Drafts and reviews articles with Ollama or OpenAI.
 - Supports iterative editing, configurable audience, tone, and length.
 - Caches successful search results with configurable TTL and size limits.
+- Drops repeated links from search results so sources are cited once.
 - Includes a responsive dashboard, REST API, CLI, Docker setup, and optional Prometheus metrics.
 
 ## Quick start
