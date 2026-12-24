@@ -6,7 +6,7 @@ The Multi-Agent Blog Generator researches a topic, drafts an article, and review
 
 1. The researcher searches the configured provider and collects snippets and source URLs.
 2. The writer creates an article for the requested audience, tone, and length.
-3. The editor reviews the draft and returns quality feedback. `IterativeOrchestrator` can send that feedback back to the writer for a bounded revision loop.
+3. The editor reviews the draft and returns quality feedback. Low-scoring drafts go back to the writer with that feedback, up to `MAX_DRAFTS` drafts, and the best-scoring draft is kept.
 4. The orchestrator returns the article, sources, metadata, quality assessment, and per-agent execution times. Failed agents produce a workflow error instead of a successful-looking empty result.
 
 ## Interfaces
