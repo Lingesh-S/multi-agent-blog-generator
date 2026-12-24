@@ -10,6 +10,7 @@ from collections import OrderedDict
 from threading import RLock
 from time import monotonic
 from typing import Any
+from urllib.parse import urlsplit
 
 try:
     from ddgs import DDGS
@@ -263,11 +264,34 @@ class SearchTool:
 
         self.logger.debug(f"Searching for: {query} (max_results={results_limit})")
 
-        results = self.provider.search(query, max_results=results_limit)
+        results = self._drop_repeated_links(
+            self.provider.search(query, max_results=results_limit)
+        )
 
         if self.cache_enabled and results:
             self._set_cached(cache_key, results)
         return results
+
+    @staticmethod
+    def _drop_repeated_links(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Keep the first result for each link so sources are not cited twice."""
+        seen = set()
+        unique = []
+        for result in results:
+            link = (result.get("link") or "").strip()
+            if link:
+                parts = urlsplit(link)
+                key = (
+                    parts.scheme.lower(),
+                    parts.netloc.lower(),
+                    parts.path.rstrip("/"),
+                    parts.query,
+                )
+                if key in seen:
+                    continue
+                seen.add(key)
+            unique.append(result)
+        return unique
 
     def _get_cached(self, key: tuple) -> list[dict[str, Any]] | None:
         with self._cache_lock:

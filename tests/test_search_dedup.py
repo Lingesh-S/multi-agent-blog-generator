@@ -1,0 +1,44 @@
+"""Tests for dropping repeated links from search results."""
+
+from src.tools.search import SearchTool
+
+
+def make_tool(results):
+    tool = SearchTool(provider="serper", api_key="test-key", cache_enabled=False)
+    tool.provider.search = lambda query, max_results: [item.copy() for item in results]
+    return tool
+
+
+def test_search_drops_repeated_links_keeping_first():
+    tool = make_tool([
+        {"title": "First", "link": "https://example.com/post", "snippet": "a"},
+        {"title": "Again", "link": "https://Example.com/post/", "snippet": "b"},
+        {"title": "Other", "link": "https://example.com/other", "snippet": "c"},
+    ])
+
+    results = tool.search("topic")
+
+    assert [item["title"] for item in results] == ["First", "Other"]
+
+
+def test_search_keeps_results_without_links():
+    tool = make_tool([
+        {"title": "No link", "link": "", "snippet": "a"},
+        {"title": "Also no link", "snippet": "b"},
+        {"title": "Linked", "link": "https://example.com", "snippet": "c"},
+    ])
+
+    results = tool.search("topic")
+
+    assert len(results) == 3
+
+
+def test_search_keeps_links_that_differ_by_query_string():
+    tool = make_tool([
+        {"title": "Page 1", "link": "https://example.com/list?page=1"},
+        {"title": "Page 2", "link": "https://example.com/list?page=2"},
+    ])
+
+    results = tool.search("topic")
+
+    assert len(results) == 2
