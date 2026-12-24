@@ -4,6 +4,7 @@ Editor Agent
 Responsible for reviewing and providing feedback on blog posts.
 """
 
+import re
 from typing import Any
 
 from src.agents.base import ConditionalAgent
@@ -203,8 +204,8 @@ Write your review:"""
             "needs improvement", "unclear", "too short", "too long"
         ]
 
-        positive_count = sum(1 for word in positive_indicators if word in review_lower)
-        negative_count = sum(1 for word in negative_indicators if word in review_lower)
+        positive_count = self._count_indicators(positive_indicators, review_lower)
+        negative_count = self._count_indicators(negative_indicators, review_lower)
 
         if positive_count + negative_count > 0:
             sentiment_score = positive_count / (positive_count + negative_count)
@@ -214,6 +215,16 @@ Write your review:"""
 
         # Ensure score is in valid range
         return max(0.0, min(1.0, score))
+
+    @staticmethod
+    def _count_indicators(indicators: list[str], text: str) -> int:
+        """
+        Count how many indicators appear in the text.
+
+        Matches from the start of a word, so "unclear" does not count as
+        "clear" while "weaknesses" still counts as "weak".
+        """
+        return sum(1 for word in indicators if re.search(rf"\b{re.escape(word)}", text))
 
 
 class SimpleEditorAgent(ConditionalAgent):

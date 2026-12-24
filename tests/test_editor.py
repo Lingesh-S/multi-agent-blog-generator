@@ -105,3 +105,32 @@ def test_simple_editor_reports_each_issue():
     assert "too short" in feedback
     assert result["quality_score"] == pytest.approx(0.3)
     assert result["needs_revision"] is True
+
+
+@pytest.mark.parametrize("review", [
+    "The argument is unclear.",
+    "The examples are ineffective and the ending is weak.",
+])
+def test_quality_score_ignores_positive_words_inside_other_words(fake_llm, review):
+    score = EditorAgent()._extract_quality_score(review, make_post(), 300)
+
+    # Full marks for length and structure, nothing for the review
+    assert score == pytest.approx(0.6)
+
+
+def test_quality_score_matches_words_next_to_punctuation(fake_llm):
+    review = "**Clear**, well-organized. Too short!"
+
+    score = EditorAgent()._extract_quality_score(review, make_post(), 300)
+
+    # Two positive indicators against one negative
+    assert score == pytest.approx(0.6 + 0.4 * 2 / 3)
+
+
+def test_quality_score_counts_word_endings(fake_llm):
+    review = "Clearly written, but it has weaknesses and is poorly sourced."
+
+    score = EditorAgent()._extract_quality_score(review, make_post(), 300)
+
+    # One positive indicator against two negative
+    assert score == pytest.approx(0.6 + 0.4 / 3)
