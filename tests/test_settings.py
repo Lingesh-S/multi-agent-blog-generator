@@ -106,3 +106,10 @@ def test_choices_ignore_case_and_whitespace():
     assert configured.llm_provider == "openai"
     assert configured.search_provider == "duckduckgo"
     assert configured.environment == "production"
+
+
+@pytest.mark.parametrize("value", [0, 6])
+def test_max_drafts_is_bounded(value):
+    assert make_settings().max_drafts == 2
+    with pytest.raises(ValidationError):
+        make_settings(max_drafts=value)

@@ -30,7 +30,7 @@ class FakeOrchestrator:
 @pytest.fixture
 def orchestrator(monkeypatch):
     fake = FakeOrchestrator(fail_on="Broken topic")
-    monkeypatch.setattr(cli_main, "MultiAgentOrchestrator", lambda: fake)
+    monkeypatch.setattr(cli_main, "IterativeOrchestrator", lambda: fake)
     monkeypatch.setattr(cli_main, "validate_configuration", lambda: (True, None))
     return fake
 

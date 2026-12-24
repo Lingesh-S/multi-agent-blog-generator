@@ -6,7 +6,8 @@ Research a topic and turn it into an edited blog post with a coordinated team of
 
 - Researches topics with DuckDuckGo, Serper, or Tavily.
 - Drafts and reviews articles with Ollama or OpenAI.
-- Supports iterative editing, configurable audience, tone, and length.
+- Revises low-scoring drafts using the editor's feedback and keeps the best one.
+- Supports configurable audience, tone, and length.
 - Caches successful search results with configurable TTL and size limits.
 - Drops repeated links from search results so sources are cited once.
 - Includes a responsive dashboard, REST API, CLI, Docker setup, and optional Prometheus metrics.
@@ -58,6 +59,8 @@ Settings are loaded from environment variables or a local `.env` file. Copy `.en
 | `OLLAMA_NUM_CTX` | `8192` | Ollama context window in tokens; larger values use more memory and can slow generation |
 | `SEARCH_PROVIDER` | `duckduckgo` | `duckduckgo`, `serper`, or `tavily` |
 | `SERPER_API_KEY` / `TAVILY_API_KEY` | unset | Required by the matching search provider |
+| `EDITOR_ENABLED` | `true` | Review drafts with the editor agent |
+| `MAX_DRAFTS` | `2` | Most drafts per article (1 to 5); each revision adds model calls, `1` turns revision off |
 | `CACHE_ENABLED` | `true` | Enable successful search result caching |
 | `CACHE_TTL` | `3600` | Cache lifetime in seconds |
 | `PROMETHEUS_ENABLED` | `false` | Expose HTTP metrics at `/metrics` |
