@@ -89,7 +89,7 @@ pytest
 
 `pytest.ini` runs the suite with coverage and writes an HTML report to `htmlcov/`. Tests that need a live LLM or internet access are marked `requires_llm` and `requires_search`; skip them with `pytest -m "not requires_llm and not requires_search"`.
 
-Core modules live under `src/agents`, `src/tools`, `src/api`, `src/cli`, and `src/state`. See [docs/architecture.md](docs/architecture.md) for the workflow and [docs/QUICKSTART.md](docs/QUICKSTART.md) for API and deployment examples.
+Core modules live under `src/agents`, `src/tools`, `src/api`, `src/cli`, and `src/state`. See [docs/architecture.md](docs/architecture.md) for the workflow and [docs/QUICKSTART.md](docs/QUICKSTART.md) for API and deployment examples. Planned work is tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## License
 
