@@ -1,10 +1,13 @@
 """HTTP-level tests for the FastAPI app: routing, rate limiting and error mapping."""
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
 from src.agents.orchestrator import WorkflowExecutionError
 from src.api import app as app_module
+from src.api.schemas import GenerateRequest
 
 
 class FakeOrchestrator:
@@ -165,3 +168,14 @@ def test_rate_limited_response_keeps_cors_headers(client, monkeypatch):
 
     assert blocked.status_code == 429
     assert blocked.headers["access-control-allow-origin"] == ORIGIN
+
+
+def test_dashboard_form_matches_the_generate_request(client):
+    test_client, _ = client
+
+    page = test_client.get("/").text
+    fields = set(re.findall(r'<(?:input|textarea|select)[^>]*\bname="(\w+)"', page))
+
+    assert fields == set(GenerateRequest.model_fields)
+    for asset in re.findall(r'"(/static/[^"]+)"', page):
+        assert test_client.get(asset).status_code == 200
