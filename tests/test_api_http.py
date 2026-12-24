@@ -65,6 +65,17 @@ def test_dashboard_is_served(client):
     assert "text/html" in response.headers["content-type"]
 
 
+def test_dashboard_form_matches_the_generate_request(client):
+    test_client, _ = client
+
+    page = test_client.get("/").text
+    fields = set(re.findall(r'<(?:input|textarea|select)[^>]*\bname="(\w+)"', page))
+
+    assert fields == set(GenerateRequest.model_fields)
+    for asset in re.findall(r'"(/static/[^"]+)"', page):
+        assert test_client.get(asset).status_code == 200
+
+
 def test_generate_over_http(client):
     test_client, orchestrator = client
     response = test_client.post("/api/v1/generate", json={"topic": "Community solar"})
@@ -168,14 +179,3 @@ def test_rate_limited_response_keeps_cors_headers(client, monkeypatch):
 
     assert blocked.status_code == 429
     assert blocked.headers["access-control-allow-origin"] == ORIGIN
-
-
-def test_dashboard_form_matches_the_generate_request(client):
-    test_client, _ = client
-
-    page = test_client.get("/").text
-    fields = set(re.findall(r'<(?:input|textarea|select)[^>]*\bname="(\w+)"', page))
-
-    assert fields == set(GenerateRequest.model_fields)
-    for asset in re.findall(r'"(/static/[^"]+)"', page):
-        assert test_client.get(asset).status_code == 200
