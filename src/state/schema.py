@@ -58,6 +58,7 @@ class AgentState(TypedDict, total=False):
     editor_feedback: str | None
     quality_score: float | None  # 0.0 to 1.0
     needs_revision: bool
+    best_draft: dict[str, Any] | None  # highest scoring reviewed draft so far
 
     # Execution Metadata
     agent_status: dict[str, AgentStatus]

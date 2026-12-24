@@ -152,3 +152,109 @@ def test_summary_logs_blog_metadata(agents, caplog):
 
     assert "Word Count: 640" in caplog.text
     assert "Reading Time: 3 min" in caplog.text
+
+
+def scored_drafts(agents, scores):
+    """Make the writer number its drafts and the editor score them in order"""
+    remaining = iter(scores)
+    agents["writer"].update = lambda state: {
+        "blog_post": f"Draft {state.get('draft_iterations', 0) + 1}",
+        "blog_title": f"Title {state.get('draft_iterations', 0) + 1}",
+        "draft_iterations": state.get("draft_iterations", 0) + 1,
+    }
+
+    def review(state):
+        score = next(remaining)
+        return {
+            "quality_score": score,
+            "editor_feedback": f"Notes on {state['blog_post']}",
+            "needs_revision": score < 0.7,
+        }
+
+    agents["editor"].update = review
+
+
+def fail_on_call(agent, call):
+    """Make a fake agent fail on its nth call without returning any update"""
+    update = agent.update
+
+    def run(state):
+        agent.status = AgentStatus.FAILED if agent.calls == call else AgentStatus.COMPLETED
+        return {} if agent.calls == call else update(state)
+
+    agent.update = run
+
+
+def test_iterative_orchestrator_uses_max_drafts_setting(agents, monkeypatch):
+    monkeypatch.setattr(
+        orchestrator, "get_settings", lambda: SimpleNamespace(editor_enabled=True, max_drafts=1)
+    )
+    scored_drafts(agents, [0.3])
+
+    result = IterativeOrchestrator().run(topic="Community solar")
+
+    assert agents["writer"].calls == 1
+    assert result["blog_post"] == "Draft 1"
+
+
+def test_iterative_orchestrator_keeps_good_first_draft(agents):
+    scored_drafts(agents, [0.75])
+
+    result = IterativeOrchestrator(max_iterations=3).run(topic="Community solar")
+
+    assert agents["writer"].calls == 1
+    assert result["blog_post"] == "Draft 1"
+
+
+def test_iterative_orchestrator_returns_improved_draft(agents):
+    scored_drafts(agents, [0.4, 0.6])
+
+    result = IterativeOrchestrator(max_iterations=2).run(topic="Community solar")
+
+    assert result["blog_post"] == "Draft 2"
+    assert result["quality_score"] == 0.6
+    assert "best_draft" not in result
+
+
+def test_iterative_orchestrator_drops_weaker_revision(agents):
+    scored_drafts(agents, [0.6, 0.4])
+
+    result = IterativeOrchestrator(max_iterations=2).run(topic="Community solar")
+
+    assert result["blog_post"] == "Draft 1"
+    assert result["blog_title"] == "Title 1"
+    assert result["quality_score"] == 0.6
+    assert result["editor_feedback"] == "Notes on Draft 1"
+
+
+@pytest.mark.parametrize("name", ["writer", "editor"])
+def test_iterative_orchestrator_keeps_draft_when_revision_fails(agents, name):
+    scored_drafts(agents, [0.5, 0.9])
+    fail_on_call(agents[name], 2)
+
+    result = IterativeOrchestrator(max_iterations=5).run(topic="Community solar")
+
+    assert result["blog_post"] == "Draft 1"
+    assert result["quality_score"] == 0.5
+    assert agents["writer"].calls == 2
+    assert agents["editor"].calls == (1 if name == "writer" else 2)
+
+
+@pytest.mark.parametrize("name", ["writer", "editor"])
+def test_iterative_orchestrator_raises_when_first_pass_fails(agents, name):
+    scored_drafts(agents, [0.5])
+    fail_on_call(agents[name], 1)
+
+    with pytest.raises(WorkflowExecutionError, match=name.capitalize()):
+        IterativeOrchestrator(max_iterations=3).run(topic="Community solar")
+
+    assert agents["writer"].calls == 1
+
+
+def test_iterative_orchestrator_works_without_editor(agents, monkeypatch):
+    use_settings(monkeypatch, editor_enabled=False)
+
+    result = IterativeOrchestrator(max_iterations=3).run(topic="Community solar")
+
+    assert agents["writer"].calls == 1
+    assert result["blog_post"] == "A finished post."

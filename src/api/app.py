@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
-from src.agents.orchestrator import MultiAgentOrchestrator
+from src.agents.orchestrator import IterativeOrchestrator
 from src.api.routes import router
 from src.api.schemas import HealthResponse
 from src.config import get_settings
@@ -21,7 +21,7 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.orchestrator = MultiAgentOrchestrator()
+    app.state.orchestrator = IterativeOrchestrator()
     yield
 
 

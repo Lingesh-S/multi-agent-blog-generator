@@ -72,6 +72,7 @@ class Settings(BaseSettings):
     researcher_retries: int = Field(default=3, ge=1)
     writer_min_words: int = Field(default=300, ge=100)
     editor_enabled: bool = Field(default=True)
+    max_drafts: int = Field(default=2, ge=1, le=5, description="Most drafts to write per article")
 
     # Cache Configuration
     cache_enabled: bool = Field(default=True)

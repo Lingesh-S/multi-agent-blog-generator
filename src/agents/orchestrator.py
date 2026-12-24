@@ -13,7 +13,25 @@ from src.agents.editor import EditorAgent
 from src.agents.researcher import ResearcherAgent
 from src.agents.writer import WriterAgent
 from src.config import get_settings
-from src.state.schema import AgentState, create_initial_state, validate_state
+from src.state.schema import AgentState, AgentStatus, create_initial_state, validate_state
+
+# State fields that belong to one reviewed draft
+DRAFT_FIELDS = (
+    "blog_post",
+    "blog_title",
+    "blog_metadata",
+    "editor_feedback",
+    "quality_score",
+    "needs_revision",
+)
+
+
+def _failed_agents(state: dict[str, Any]) -> list[str]:
+    """Names of the agents whose latest run failed"""
+    return [
+        name for name, status in state.get("agent_status", {}).items()
+        if getattr(status, "value", status) == "failed"
+    ]
 
 
 class WorkflowExecutionError(RuntimeError):
@@ -124,12 +142,9 @@ class MultiAgentOrchestrator:
 
         # Execute workflow
         try:
-            result = self.app.invoke(initial_state)
+            result = self._finalize(self.app.invoke(initial_state))
 
-            failed_agents = [
-                name for name, status in result.get("agent_status", {}).items()
-                if getattr(status, "value", status) == "failed"
-            ]
+            failed_agents = _failed_agents(result)
             if failed_agents or not result.get("blog_post"):
                 names = ", ".join(failed_agents) if failed_agents else "workflow"
                 raise WorkflowExecutionError(
@@ -162,7 +177,11 @@ class MultiAgentOrchestrator:
         if not is_valid:
             raise ValueError(f"Invalid state: {error}")
 
-        return self.app.invoke(state)
+        return self._finalize(self.app.invoke(state))
+
+    def _finalize(self, result: dict[str, Any]) -> dict[str, Any]:
+        """Adjust the final state before it is checked and returned"""
+        return result
 
     def _log_execution_summary(self, result: dict[str, Any]) -> None:
         """Log summary of execution metrics"""
@@ -198,12 +217,20 @@ class IterativeOrchestrator(MultiAgentOrchestrator):
     """
     Extended orchestrator that supports iterative refinement.
 
-    Allows the Writer to revise based on Editor feedback in a loop.
+    Allows the Writer to revise based on Editor feedback in a loop. The best
+    scoring draft is returned, so a failed or weaker revision never replaces it.
     """
 
-    def __init__(self, config: dict[str, Any] | None = None, max_iterations: int = 3):
+    def __init__(self, config: dict[str, Any] | None = None, max_iterations: int | None = None):
+        """
+        Initialize the orchestrator.
+
+        Args:
+            config: Optional configuration dictionary
+            max_iterations: Most drafts to write, defaults to the MAX_DRAFTS setting
+        """
         super().__init__(config)
-        self.max_iterations = max_iterations
+        self.max_iterations = self.settings.max_drafts if max_iterations is None else max_iterations
 
     def _build_graph(self) -> StateGraph:
         """
@@ -219,15 +246,19 @@ class IterativeOrchestrator(MultiAgentOrchestrator):
         workflow.add_node("Writer", self.writer)
 
         if self.editor is not None:
-            workflow.add_node("Editor", self.editor)
+            workflow.add_node("Editor", self._review_draft)
 
         # Set entry point
         workflow.set_entry_point("Researcher")
         workflow.add_edge("Researcher", "Writer")
 
         if self.editor is not None:
-            # Add conditional routing
-            workflow.add_edge("Writer", "Editor")
+            # A failed draft leaves nothing new to review
+            workflow.add_conditional_edges(
+                "Writer",
+                lambda state: "end" if _failed_agents(state) else "review",
+                {"review": "Editor", "end": END}
+            )
 
             # Add conditional edge from Editor
             workflow.add_conditional_edges(
@@ -243,6 +274,32 @@ class IterativeOrchestrator(MultiAgentOrchestrator):
 
         return workflow.compile()
 
+    def _review_draft(self, state: AgentState) -> dict[str, Any]:
+        """Run the editor and remember the draft if it is the best one so far"""
+        update = self.editor(state)
+        score = update.get("quality_score")
+        best = state.get("best_draft")
+
+        if score is not None and (best is None or score >= best["quality_score"]):
+            reviewed = {**state, **update}
+            update["best_draft"] = {field: reviewed.get(field) for field in DRAFT_FIELDS}
+
+        return update
+
+    def _finalize(self, result: dict[str, Any]) -> dict[str, Any]:
+        """Return the best reviewed draft instead of the latest one"""
+        best = result.pop("best_draft", None)
+        if best is None:
+            return result
+
+        # An earlier draft was reviewed, so a failure here only lost a revision
+        agent_status = dict(result.get("agent_status", {}))
+        for name in _failed_agents(result):
+            self.logger.warning(f"{name} failed during revision; keeping the best earlier draft")
+            agent_status[name] = AgentStatus.COMPLETED
+
+        return {**result, **best, "agent_status": agent_status}
+
     def _should_continue_iterating(self, state: AgentState) -> str:
         """
         Determine if iteration should continue.
@@ -256,6 +313,10 @@ class IterativeOrchestrator(MultiAgentOrchestrator):
         draft_iterations = state.get("draft_iterations", 0)
         needs_revision = state.get("needs_revision", False)
         quality_score = state.get("quality_score")
+
+        # The editor could not review this draft
+        if _failed_agents(state):
+            return "end"
 
         # Check iteration limit
         if draft_iterations >= self.max_iterations:
