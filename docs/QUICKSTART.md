@@ -3,6 +3,7 @@
 ## Requirements
 
 - Python 3.10 or newer
+- Node.js 22 or newer, to build the editor
 - Ollama running locally with a model installed, or an OpenAI API key
 - Internet access for web research
 
@@ -12,11 +13,15 @@
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+cd frontend
+npm ci
+npm run build
+cd ..
 ollama pull llama3
 uvicorn src.api.app:app --reload
 ```
 
-The dashboard runs at `http://localhost:8000`. The REST API documentation is at `http://localhost:8000/docs`.
+The web app runs at `http://localhost:8000`. The REST API documentation is at `http://localhost:8000/docs`.
 
 To use OpenAI, set `LLM_PROVIDER=openai`, `LLM_MODEL` to a supported model, and `OPENAI_API_KEY` in your environment before starting the server. For Serper or Tavily search, set `SEARCH_PROVIDER` and the matching API key.
 
@@ -56,4 +61,4 @@ Compose starts the API and Ollama, then pulls the default `llama3` model. Initia
 
 ## Configuration
 
-Configuration uses environment variables; names are case-insensitive. Common options include `LLM_PROVIDER`, `LLM_MODEL`, `OPENAI_API_KEY`, `OLLAMA_BASE_URL`, `SEARCH_PROVIDER`, `SERPER_API_KEY`, `TAVILY_API_KEY`, `EDITOR_ENABLED`, `MAX_DRAFTS`, `CACHE_ENABLED`, `CACHE_TTL`, `RATE_LIMIT_ENABLED`, and `PROMETHEUS_ENABLED`.
+Configuration uses environment variables; names are case-insensitive. Common options include `LLM_PROVIDER`, `LLM_MODEL`, `OPENAI_API_KEY`, `OLLAMA_BASE_URL`, `SEARCH_PROVIDER`, `SERPER_API_KEY`, `TAVILY_API_KEY`, `EDITOR_ENABLED`, `MAX_DRAFTS`, `DATABASE_URL`, `CACHE_ENABLED`, `CACHE_TTL`, `RATE_LIMIT_ENABLED`, and `PROMETHEUS_ENABLED`.

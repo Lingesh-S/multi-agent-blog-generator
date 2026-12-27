@@ -18,9 +18,9 @@ A model can draft a blog post in a minute, but people often cannot publish it as
 
 - One form generates a complete article: the researcher searches the web, the writer drafts and the editor scores the draft.
 - Sources are listed under the article, but claims are not linked to them.
-- The article is read-only. It can be copied, but not edited or saved as a draft.
+- Every article opens in an editor. Drafts are saved automatically and can be exported as Markdown.
 - The article appears only when it is finished.
-- The same workflow is available from the dashboard, API and command line, with Ollama or OpenAI.
+- The same workflow is available from the web app, API and command line, with Ollama or OpenAI.
 
 ## What will make it stand out
 
@@ -37,8 +37,8 @@ Rephrasing and next-word prediction are expected in a modern editor. The differe
 
 | Phase | Status |
 | --- | --- |
-| 1. The editor | Next |
-| 2. Edit selected text with AI | Planned |
+| 1. The editor | Done |
+| 2. Edit selected text with AI | Next |
 | 3. Next-word prediction | Planned |
 | 4. Source checking | Planned |
 | 5. Your voice and publishing | Planned |
@@ -49,11 +49,11 @@ Suggested build order: 1, 2, 4, 3, 5. Source checking is the main reason to use 
 
 **Goal:** turn the result page into a real writing space.
 
-- [ ] Two ways to start: generate a full article, or write from a blank page
-- [ ] Generated articles open in the editor
-- [ ] Headings, lists and links
-- [ ] Autosave and a list of drafts
-- [ ] Copy or download as Markdown
+- [x] Two ways to start: generate a full article, or write from a blank page
+- [x] Generated articles open in the editor
+- [x] Headings, lists and links
+- [x] Autosave and a list of drafts
+- [x] Copy or download as Markdown
 
 **Technology:** React, TypeScript and Vite with Tiptap as the editor, FastAPI for the backend, SQLite for drafts.
 

@@ -1,6 +1,6 @@
 # Multi-Agent Blog Generator
 
-Research a topic and turn it into an edited blog post with a coordinated team of AI agents. Use the web dashboard, the command line, or the HTTP API.
+Research a topic and turn it into an edited blog post with a coordinated team of AI agents. Use the web app, the command line, or the HTTP API.
 
 ## What it does
 
@@ -10,21 +10,26 @@ Research a topic and turn it into an edited blog post with a coordinated team of
 - Supports configurable audience, tone, and length.
 - Caches successful search results with configurable TTL and size limits.
 - Drops repeated links from search results so sources are cited once.
-- Includes a responsive dashboard, REST API, CLI, Docker setup, and optional Prometheus metrics.
+- Opens every article in an editor with formatting, autosave and Markdown export, or lets you start from a blank page.
+- Includes a responsive web app, REST API, CLI, Docker setup, and optional Prometheus metrics.
 
 ## Quick start
 
-Requires Python 3.10 or newer. For local generation, install [Ollama](https://ollama.com/) and pull a model, or configure an OpenAI API key.
+Requires Python 3.10 or newer, and Node.js 22 or newer to build the editor. For local generation, install [Ollama](https://ollama.com/) and pull a model, or configure an OpenAI API key.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+cd frontend
+npm ci
+npm run build
+cd ..
 ollama pull llama3
 uvicorn src.api.app:app --reload
 ```
 
-Open [http://localhost:8000](http://localhost:8000) for the dashboard, or use the CLI:
+Open [http://localhost:8000](http://localhost:8000) for the web app, or use the CLI:
 
 ```bash
 python -m src.cli.main generate --topic "Community solar" --audience "local leaders" --words 700 --format markdown --output article.md
@@ -46,6 +51,8 @@ python -m src.cli.main generate --topic "Community solar" --audience "local lead
 
 The response includes the article title and content, metadata, research sources, quality score, and per-agent execution times. Inputs are validated; provider/workflow failures return an error response. Interactive API docs are available at `/docs`, and `/health` reports service liveness. Generation requests are rate-limited in memory per client process; use an API gateway or shared limiter when deploying multiple workers.
 
+Drafts are stored under `/api/v1/drafts` with the usual list, create, read, save and delete requests. A save must include the version it started from and gets a `409` response if the draft was changed in the meantime. There are no user accounts, so anyone who can reach the server can read and change its drafts; keep it on your own machine or behind a login.
+
 ## Configuration
 
 Settings are loaded from environment variables or a local `.env` file. Copy `.env.example` to `.env` to start from a template with every option. The table below lists common options; the remaining settings are defined in `src/config/settings.py`.
@@ -63,6 +70,7 @@ Settings are loaded from environment variables or a local `.env` file. Copy `.en
 | `MAX_DRAFTS` | `2` | Most drafts per article (1 to 5); each revision adds model calls, `1` turns revision off |
 | `CACHE_ENABLED` | `true` | Enable successful search result caching |
 | `CACHE_TTL` | `3600` | Cache lifetime in seconds |
+| `DATABASE_URL` | `sqlite:///./data/app.db` | SQLite file for saved drafts |
 | `PROMETHEUS_ENABLED` | `false` | Expose HTTP metrics at `/metrics` |
 | `CORS_ORIGINS` | `http://localhost:3000` | Allowed browser origins |
 
@@ -81,7 +89,7 @@ From the repository root, configure provider environment variables (or a local `
 docker compose -f docker/docker-compose.yml up --build
 ```
 
-The dashboard is available at `http://localhost:8000`. The compose setup starts Ollama and pulls the configured default model on first launch; first model download can take several minutes.
+The web app is available at `http://localhost:8000`. The compose setup starts Ollama and pulls the configured default model on first launch; first model download can take several minutes.
 
 ## Development
 
@@ -89,6 +97,8 @@ The dashboard is available at `http://localhost:8000`. The compose setup starts 
 pip install -r requirements-dev.txt
 pytest
 ```
+
+The editor lives in `frontend` (React, TypeScript, Vite and Tiptap). `npm run dev` starts it with live reload and forwards API calls to port 8000, `npm test` runs its tests, and `npm run build` writes the files the API serves.
 
 `pytest.ini` runs the suite with coverage and writes an HTML report to `htmlcov/`. Tests that need a live LLM or internet access are marked `requires_llm` and `requires_search`; skip them with `pytest -m "not requires_llm and not requires_search"`.
 

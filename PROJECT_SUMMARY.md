@@ -1,6 +1,6 @@
 # Project Summary
 
-The Multi-Agent Blog Generator researches a topic, drafts an article, and reviews the result. The same generation workflow is available through a browser dashboard, REST API, Python interface, and command line.
+The Multi-Agent Blog Generator researches a topic, drafts an article, and reviews the result. The same generation workflow is available through a web app, REST API, Python interface, and command line.
 
 ## Workflow
 
@@ -11,7 +11,8 @@ The Multi-Agent Blog Generator researches a topic, drafts an article, and review
 
 ## Interfaces
 
-- Browser dashboard at `/` with generation controls, article metadata, source links, and copy action.
+- Web app at `/` with generation controls, an article editor, saved drafts, source links, and Markdown export.
+- `/api/v1/drafts` to list, create, read, save, and delete drafts.
 - `POST /api/v1/generate` with validated input and structured output.
 - `GET /health`, interactive OpenAPI docs at `/docs`, and optional Prometheus metrics at `/metrics`.
 - CLI commands: `generate`, `batch`, and `check`.
@@ -26,10 +27,12 @@ The in-memory cache and rate limiter are local to each process. Multi-worker dep
 ## Repository layout
 
 - `src/agents/`: researcher, writer, editor, and workflow graph.
-- `src/api/`: FastAPI routes, request/response models, and dashboard assets.
+- `frontend/`: React editor, built into `src/api/static/app`.
+- `src/api/`: FastAPI routes and request/response models.
 - `src/cli/`: command-line entry point and output formatting.
 - `src/config/`: validated environment settings.
 - `src/state/`: workflow state and validation.
+- `src/storage/`: SQLite storage for drafts.
 - `src/tools/`: LLM and search provider adapters.
 - `tests/`: state schema tests.
 - `docs/`: quick start and architecture guides.

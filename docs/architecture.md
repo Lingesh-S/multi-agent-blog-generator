@@ -105,7 +105,8 @@ START → Researcher → Writer → Editor
 
 ### API Layer (`src/api/`) (Optional)
 FastAPI application providing:
-- REST endpoints for blog generation
+- REST endpoints for blog generation and saved drafts
+- The built editor from `frontend/` (React and Tiptap)
 - Async support
 - Request validation
 - Error handling
