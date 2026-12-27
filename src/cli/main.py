@@ -269,7 +269,8 @@ def _display_results(result: dict, format: str, output_path: str = None):
         if format == "markdown":
             console.print(Markdown(content))
         else:
-            console.print(content)
+            # Rich would read [text] as markup and wrap long lines
+            console.print(content, markup=False, emoji=False, highlight=False, soft_wrap=True)
         console.print("\n" + "="*80 + "\n")
 
     # Display metadata

@@ -84,6 +84,24 @@ def test_display_results_shows_zero_quality_score(capsys):
     assert "Quality Score: 0.00" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    "text",
+    ["See [the docs](https://example.com/guide).", "Close it with [/b] here.", "Type :smile: to react."],
+)
+def test_display_results_prints_article_text_unchanged(capsys, text):
+    cli_main._display_results({"blog_title": "Title", "blog_post": text}, "text")
+
+    assert text in capsys.readouterr().out
+
+
+def test_display_results_prints_valid_json(capsys):
+    post = "A long line with [a link](https://example.com). " * 10
+    cli_main._display_results({"blog_title": "Title", "blog_post": post}, "json")
+
+    printed = capsys.readouterr().out
+    assert json.loads(printed[printed.index("{"):printed.rindex("}") + 1])["blog_post"] == post
+
+
 def test_batch_processes_topics_and_continues_after_errors(orchestrator, tmp_path):
     config = tmp_path / "batch.json"
     first = tmp_path / "first.md"
