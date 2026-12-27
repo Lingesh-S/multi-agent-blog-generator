@@ -37,7 +37,7 @@ services:
       - RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED:-true}
     volumes:
       - ./logs:/app/logs
-      - ./data:/app/data
+      - app-data:/app/data
     depends_on:
       - ollama
     restart: unless-stopped
@@ -66,6 +66,8 @@ services:
 
 volumes:
   ollama-data:
+    driver: local
+  app-data:
     driver: local
 
 networks:

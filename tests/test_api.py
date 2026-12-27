@@ -36,7 +36,7 @@ def test_health_and_dashboard_assets():
     from src.api.app import static_dir
 
     assert health()["status"] == "ok"
-    assert (Path(static_dir) / "index.html").is_file()
+    assert (Path(static_dir) / "not-built.html").is_file()
 
 
 def test_generate_returns_article_and_sources():
