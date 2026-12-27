@@ -1,3 +1,14 @@
+# Build the editor
+FROM node:22-slim AS frontend
+
+WORKDIR /build/frontend
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ ./
+RUN npm run build
+
 FROM python:3.11-slim
 
 WORKDIR /app
@@ -15,6 +26,7 @@ RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
 
 # Copy application code
 COPY src/ ./src/
+COPY --from=frontend /build/src/api/static/app ./src/api/static/app
 
 # Run as a non-root user that owns the writable directories
 RUN useradd --create-home --uid 1000 app \
