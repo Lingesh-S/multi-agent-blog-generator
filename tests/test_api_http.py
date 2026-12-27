@@ -1,13 +1,10 @@
 """HTTP-level tests for the FastAPI app: routing, rate limiting and error mapping."""
 
-import re
-
 import pytest
 from fastapi.testclient import TestClient
 
 from src.agents.orchestrator import WorkflowExecutionError
 from src.api import app as app_module
-from src.api.schemas import GenerateRequest
 
 
 class FakeOrchestrator:
@@ -57,23 +54,28 @@ def test_health_is_documented_in_openapi(client):
     assert ref["$ref"].endswith("/HealthResponse")
 
 
-def test_dashboard_is_served(client):
+def test_editor_page_is_served_without_caching(client, monkeypatch, tmp_path):
     test_client, _ = client
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "index.html").write_text("<title>Fieldnotes</title>")
+    monkeypatch.setattr(app_module, "static_dir", tmp_path)
+
     response = test_client.get("/")
 
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
+    assert response.headers["cache-control"] == "no-cache"
 
 
-def test_dashboard_form_matches_the_generate_request(client):
+def test_missing_editor_build_explains_what_to_do(client, monkeypatch, tmp_path):
     test_client, _ = client
+    (tmp_path / "not-built.html").write_text((app_module.static_dir / "not-built.html").read_text())
+    monkeypatch.setattr(app_module, "static_dir", tmp_path)
 
-    page = test_client.get("/").text
-    fields = set(re.findall(r'<(?:input|textarea|select)[^>]*\bname="(\w+)"', page))
+    response = test_client.get("/")
 
-    assert fields == set(GenerateRequest.model_fields)
-    for asset in re.findall(r'"(/static/[^"]+)"', page):
-        assert test_client.get(asset).status_code == 200
+    assert response.status_code == 503
+    assert "npm run build" in response.text
 
 
 def test_generate_over_http(client):

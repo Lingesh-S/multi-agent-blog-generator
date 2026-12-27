@@ -59,6 +59,6 @@ setup(
         ],
     },
     include_package_data=True,
-    package_data={"src.api": ["static/*.html", "static/*.css", "static/*.js"]},
+    package_data={"src.api": ["static/*.html", "static/app/*.html", "static/app/assets/*"]},
     zip_safe=False,
 )

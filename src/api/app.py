@@ -8,7 +8,7 @@ from time import monotonic
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from src.agents.orchestrator import IterativeOrchestrator
@@ -83,9 +83,11 @@ def health() -> dict:
 
 @app.get("/", include_in_schema=False)
 def dashboard():
-    from fastapi.responses import FileResponse
-
-    return FileResponse(static_dir / "index.html")
+    page = static_dir / "app" / "index.html"
+    if not page.is_file():
+        return FileResponse(static_dir / "not-built.html", status_code=503)
+    # Asset names change with every build, so only the page itself must stay fresh
+    return FileResponse(page, headers={"Cache-Control": "no-cache"})
 
 
 if settings.prometheus_enabled:
