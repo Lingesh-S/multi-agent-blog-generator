@@ -1,5 +1,5 @@
 # Build the editor
-FROM node:22-slim AS frontend
+FROM node:26-slim AS frontend
 
 WORKDIR /build/frontend
 
@@ -9,7 +9,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 
