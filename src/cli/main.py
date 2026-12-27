@@ -9,6 +9,7 @@ from pathlib import Path
 import click
 from rich.console import Console
 from rich.markdown import Markdown
+from rich.markup import escape
 from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
@@ -53,13 +54,13 @@ def generate(topic, requirements, audience, tone, words, output, format, verbose
     console.print("[yellow]Validating configuration...[/yellow]")
     is_valid, error = validate_configuration()
     if not is_valid:
-        console.print(f"[red]Configuration error: {error}[/red]")
+        console.print(f"[red]Configuration error: {escape(error)}[/red]")
         raise click.ClickException(error)
 
     console.print(Panel.fit(
-        f"[bold]Topic:[/bold] {topic}\n"
-        f"[bold]Audience:[/bold] {audience}\n"
-        f"[bold]Tone:[/bold] {tone}\n"
+        f"[bold]Topic:[/bold] {escape(topic)}\n"
+        f"[bold]Audience:[/bold] {escape(audience)}\n"
+        f"[bold]Tone:[/bold] {escape(tone)}\n"
         f"[bold]Target Words:[/bold] {words}",
         title="Blog Generation Settings"
     ))
@@ -87,7 +88,7 @@ def generate(topic, requirements, audience, tone, words, output, format, verbose
             progress.update(task, completed=True)
 
         except Exception as e:
-            console.print(f"[red]Error: {str(e)}[/red]")
+            console.print(f"[red]Error: {escape(str(e))}[/red]")
             if verbose:
                 console.print_exception()
             raise click.ClickException(str(e)) from e
@@ -108,7 +109,7 @@ def check():
     if is_valid:
         console.print("  ✓ Configuration valid")
     else:
-        console.print(f"  ✗ Configuration error: {error}")
+        console.print(f"  ✗ Configuration error: {escape(error)}")
 
     # Check settings
     settings = get_settings()
@@ -155,7 +156,7 @@ def check():
             else:
                 console.print(f"  ✗ Ollama returned status {response.status_code}")
         except Exception as e:
-            console.print(f"  ✗ Cannot connect to Ollama: {str(e)}")
+            console.print(f"  ✗ Cannot connect to Ollama: {escape(str(e))}")
 
     console.print("\n[green]Check complete![/green]")
 
@@ -165,7 +166,7 @@ def check():
 def batch(config_file):
     """Generate multiple blog posts from a config file"""
 
-    console.print(f"[yellow]Loading batch configuration from {config_file}...[/yellow]")
+    console.print(f"[yellow]Loading batch configuration from {escape(config_file)}...[/yellow]")
 
     # Load config
     try:
@@ -186,7 +187,7 @@ def batch(config_file):
 
     is_valid, error = validate_configuration()
     if not is_valid:
-        console.print(f"[red]Configuration error: {error}[/red]")
+        console.print(f"[red]Configuration error: {escape(error)}[/red]")
         raise click.ClickException(error)
 
     # Initialize orchestrator
@@ -225,10 +226,10 @@ def batch(config_file):
             output_file = topic_config.get("output", f"output_{idx}.md")
             _save_output(result, output_file, "markdown")
 
-            console.print(f"[green]✓ Saved to {output_file}[/green]")
+            console.print(f"[green]✓ Saved to {escape(str(output_file))}[/green]")
 
         except Exception as e:
-            console.print(f"[red]✗ Error: {str(e)}[/red]")
+            console.print(f"[red]✗ Error: {escape(str(e))}[/red]")
 
     console.print("\n[bold green]Batch processing complete![/bold green]")
 
@@ -263,13 +264,14 @@ def _display_results(result: dict, format: str, output_path: str = None):
     # Output
     if output_path:
         _save_output(result, output_path, format)
-        console.print(f"\n[green]✓ Saved to {output_path}[/green]")
+        console.print(f"\n[green]✓ Saved to {escape(str(output_path))}[/green]")
     else:
         console.print("\n" + "="*80 + "\n")
         if format == "markdown":
             console.print(Markdown(content))
         else:
-            console.print(content)
+            # Rich would read [text] as markup and wrap long lines
+            console.print(content, markup=False, emoji=False, highlight=False, soft_wrap=True)
         console.print("\n" + "="*80 + "\n")
 
     # Display metadata
