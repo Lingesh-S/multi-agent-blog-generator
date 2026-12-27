@@ -16,9 +16,21 @@ def store(tmp_path):
 
 
 @pytest.fixture
-def client(store, monkeypatch):
-    monkeypatch.setattr(app_module.app.state, "drafts", store)
-    return TestClient(app_module.app)
+def use_store():
+    """Swap the app's draft store; monkeypatch cannot restore attributes of app.state"""
+    original = app_module.app.state.drafts
+
+    def swap(replacement):
+        app_module.app.state.drafts = replacement
+        return TestClient(app_module.app)
+
+    yield swap
+    app_module.app.state.drafts = original
+
+
+@pytest.fixture
+def client(store, use_store):
+    return use_store(store)
 
 
 def create(client, **fields):
@@ -99,18 +111,16 @@ def test_oversized_draft_is_rejected(client, monkeypatch):
 
 
 @pytest.mark.parametrize("url", [None, "", "postgresql://localhost/blog", "sqlite:///", "sqlite:///:memory:"])
-def test_unusable_database_url_returns_503(monkeypatch, url):
-    monkeypatch.setattr(app_module.app.state, "drafts", DraftStore(url))
-
-    response = TestClient(app_module.app).get("/api/v1/drafts")
+def test_unusable_database_url_returns_503(use_store, url):
+    response = use_store(DraftStore(url)).get("/api/v1/drafts")
 
     assert response.status_code == 503
     assert "DATABASE_URL" in response.json()["detail"]
 
 
-def test_unwritable_location_returns_503(monkeypatch, tmp_path):
+def test_unwritable_location_returns_503(use_store, tmp_path):
     blocker = tmp_path / "file"
     blocker.write_text("not a folder")
-    monkeypatch.setattr(app_module.app.state, "drafts", DraftStore(f"sqlite:///{(blocker / 'x.db').as_posix()}"))
+    client = use_store(DraftStore(f"sqlite:///{(blocker / 'x.db').as_posix()}"))
 
-    assert TestClient(app_module.app).get("/api/v1/drafts").status_code == 503
+    assert client.get("/api/v1/drafts").status_code == 503
