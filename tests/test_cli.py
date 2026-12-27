@@ -102,6 +102,29 @@ def test_display_results_prints_valid_json(capsys):
     assert json.loads(printed[printed.index("{"):printed.rindex("}") + 1])["blog_post"] == post
 
 
+def test_generate_shows_brackets_in_topic(orchestrator):
+    result = CliRunner().invoke(cli_main.cli, ["generate", "--topic", "Lists [/b] and list[int]"])
+
+    assert result.exit_code == 0, result.output
+    assert "Lists [/b] and list[int]" in result.output
+
+
+def test_batch_continues_after_error_with_brackets(orchestrator, monkeypatch, tmp_path):
+    def fail(**kwargs):
+        orchestrator.calls.append(kwargs)
+        raise RuntimeError("bad reply [/INST]")
+
+    monkeypatch.setattr(orchestrator, "run", fail)
+    config = tmp_path / "batch.json"
+    config.write_text('{"topics": [{"topic": "Coffee"}, {"topic": "Tea"}]}', encoding="utf-8")
+
+    result = CliRunner().invoke(cli_main.cli, ["batch", str(config)])
+
+    assert result.exit_code == 0, result.output
+    assert result.output.count("bad reply [/INST]") == 2
+    assert len(orchestrator.calls) == 2
+
+
 def test_batch_processes_topics_and_continues_after_errors(orchestrator, tmp_path):
     config = tmp_path / "batch.json"
     first = tmp_path / "first.md"
