@@ -12,9 +12,11 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
 from src.agents.orchestrator import IterativeOrchestrator
+from src.api.drafts import router as drafts_router
 from src.api.routes import router
 from src.api.schemas import HealthResponse
 from src.config import get_settings
+from src.storage.drafts import DraftStore
 
 settings = get_settings()
 
@@ -34,6 +36,8 @@ app = FastAPI(
 static_dir = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 app.include_router(router)
+app.include_router(drafts_router)
+app.state.drafts = DraftStore(settings.database_url)
 
 if settings.rate_limit_enabled:
     request_times = defaultdict(deque)

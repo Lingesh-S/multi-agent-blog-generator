@@ -83,7 +83,7 @@ class Settings(BaseSettings):
     max_concurrent_agents: int = Field(default=5, ge=1)
     agent_timeout: int = Field(default=300, ge=30)
 
-    # Database (optional)
+    # Database for saved drafts, a SQLite file
     database_url: str | None = Field(default="sqlite:///./data/app.db")
 
     # Monitoring (optional)

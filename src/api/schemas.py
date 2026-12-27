@@ -1,8 +1,10 @@
 """Request and response models for the public API."""
 
-from typing import Any
+import json
+from datetime import datetime
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 
 class GenerateRequest(BaseModel):
@@ -39,3 +41,57 @@ class HealthResponse(BaseModel):
     status: str
     application: str
     version: str
+
+
+MAX_DRAFT_SIZE = 2_000_000
+
+
+def _limit_size(value: dict[str, Any]) -> dict[str, Any]:
+    if len(json.dumps(value)) > MAX_DRAFT_SIZE:
+        raise ValueError("draft is too large")
+    return value
+
+
+EditorDocument = Annotated[
+    dict[str, Any], AfterValidator(_limit_size), Field(description="Editor document as JSON")
+]
+
+
+class DraftUpdate(BaseModel):
+    """Everything the editor saves, with the version it started from."""
+
+    model_config = {"extra": "forbid"}
+
+    title: str = Field(max_length=300)
+    content: EditorDocument
+    word_count: int = Field(default=0, ge=0)
+    version: int = Field(ge=1)
+
+
+class DraftCreate(BaseModel):
+    """A new draft, either blank or from a generated article."""
+
+    model_config = {"extra": "forbid"}
+
+    title: str = Field(default="", max_length=300)
+    content: EditorDocument
+    word_count: int = Field(default=0, ge=0)
+    topic: str | None = Field(default=None, max_length=200)
+    sources: list[dict[str, str]] = Field(default_factory=list, max_length=100)
+    quality_score: float | None = Field(default=None, ge=0, le=1)
+
+
+class DraftSummary(BaseModel):
+    id: str
+    title: str
+    word_count: int
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class Draft(DraftSummary):
+    topic: str | None
+    content: dict[str, Any]
+    sources: list[dict[str, str]]
+    quality_score: float | None
