@@ -64,6 +64,7 @@ class WriterAgent(BaseAgent):
                 target_audience=target_audience,
                 tone=tone,
                 word_count=word_count,
+                user_requirements=user_requirements,
             )
         else:
             prompt = self._build_writing_prompt(
@@ -110,7 +111,9 @@ class WriterAgent(BaseAgent):
         target_audience: str,
         tone: str,
         word_count: int,
+        user_requirements: str | None = None,
     ) -> str:
+        requirements = f"\nADDITIONAL REQUIREMENTS:\n{user_requirements}\n" if user_requirements else ""
         return f"""Revise the blog post below using the editor's feedback.
 
 EDITOR FEEDBACK:
@@ -118,8 +121,8 @@ EDITOR FEEDBACK:
 
 CURRENT DRAFT:
 {blog_post}
-
-Keep the article focused on its existing topic, preserve accurate details, write for
+{requirements}
+Keep the article focused on its existing topic, preserve accurate details, do not invent new facts, write for
 {target_audience} in a {tone} tone, and aim for approximately {word_count} words.
 Return only the revised article, without a title."""
 

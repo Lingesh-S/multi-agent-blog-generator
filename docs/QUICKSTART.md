@@ -56,4 +56,4 @@ Compose starts the API and Ollama, then pulls the default `llama3` model. Initia
 
 ## Configuration
 
-Configuration uses environment variables; names are case-insensitive. Common options include `LLM_PROVIDER`, `LLM_MODEL`, `OPENAI_API_KEY`, `OLLAMA_BASE_URL`, `SEARCH_PROVIDER`, `SERPER_API_KEY`, `TAVILY_API_KEY`, `EDITOR_ENABLED`, `CACHE_ENABLED`, `CACHE_TTL`, `RATE_LIMIT_ENABLED`, and `PROMETHEUS_ENABLED`.
+Configuration uses environment variables; names are case-insensitive. Common options include `LLM_PROVIDER`, `LLM_MODEL`, `OPENAI_API_KEY`, `OLLAMA_BASE_URL`, `SEARCH_PROVIDER`, `SERPER_API_KEY`, `TAVILY_API_KEY`, `EDITOR_ENABLED`, `MAX_DRAFTS`, `CACHE_ENABLED`, `CACHE_TTL`, `RATE_LIMIT_ENABLED`, and `PROMETHEUS_ENABLED`.

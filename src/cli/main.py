@@ -12,7 +12,7 @@ from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
-from src.agents.orchestrator import MultiAgentOrchestrator
+from src.agents.orchestrator import IterativeOrchestrator
 from src.config import get_settings, validate_configuration
 
 console = Console()
@@ -65,7 +65,7 @@ def generate(topic, requirements, audience, tone, words, output, format, verbose
     ))
 
     # Initialize orchestrator
-    orchestrator = MultiAgentOrchestrator()
+    orchestrator = IterativeOrchestrator()
 
     # Run with progress indicator
     with Progress(
@@ -190,7 +190,7 @@ def batch(config_file):
         raise click.ClickException(error)
 
     # Initialize orchestrator
-    orchestrator = MultiAgentOrchestrator()
+    orchestrator = IterativeOrchestrator()
 
     # Process each topic
     for idx, topic_config in enumerate(topics, 1):

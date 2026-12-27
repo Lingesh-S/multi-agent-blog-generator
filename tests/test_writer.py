@@ -131,3 +131,18 @@ def test_writer_strips_blank_lines_around_draft(monkeypatch):
     assert result["blog_post"] == "Opening paragraph about agents.\n\nSecond paragraph."
     title_prompt, _ = llm.prompts[1]
     assert "First paragraph of the blog:\nOpening paragraph about agents.\n" in title_prompt
+
+
+def test_revision_prompt_keeps_user_requirements(monkeypatch):
+    agent, llm = make_agent([make_post(), "A Better Look at AI Agents Today"], monkeypatch=monkeypatch)
+
+    agent({
+        "topic": "AI agents",
+        "research_data": ["fact"],
+        "blog_post": "old draft text",
+        "editor_feedback": "tighten the intro",
+        "user_requirements": "mention open source tools",
+    })
+
+    prompt, _ = llm.prompts[0]
+    assert "ADDITIONAL REQUIREMENTS:\nmention open source tools" in prompt

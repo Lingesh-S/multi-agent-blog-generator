@@ -165,3 +165,11 @@ def test_rate_limited_response_keeps_cors_headers(client, monkeypatch):
 
     assert blocked.status_code == 429
     assert blocked.headers["access-control-allow-origin"] == ORIGIN
+
+
+def test_app_starts_with_the_revising_orchestrator(monkeypatch):
+    built = object()
+    monkeypatch.setattr(app_module, "IterativeOrchestrator", lambda: built)
+
+    with TestClient(app_module.app) as started:
+        assert started.app.state.orchestrator is built

@@ -90,7 +90,7 @@ MultiAgentOrchestrator
 START → Researcher → Writer → Editor → END
 ```
 
-With conditional routing in IterativeOrchestrator:
+The API and CLI use IterativeOrchestrator, which adds a revision loop limited by `MAX_DRAFTS` and returns the best-scoring draft:
 ```
 START → Researcher → Writer → Editor
                         ↑_________|
