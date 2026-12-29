@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from src.agents.assistant import WritingAssistant
 from src.agents.orchestrator import IterativeOrchestrator
 from src.api.drafts import router as drafts_router
 from src.api.routes import router
@@ -24,6 +25,7 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.orchestrator = IterativeOrchestrator()
+    app.state.assistant = WritingAssistant()
     yield
 
 
@@ -39,14 +41,22 @@ app.include_router(router)
 app.include_router(drafts_router)
 app.state.drafts = DraftStore(settings.database_url)
 
+# Requests that use the model, with a separate limit for articles and for edits
+LIMITED_PATHS = {
+    "/api/v1/generate": "generate",
+    "/api/v1/generate/stream": "generate",
+    "/api/v1/edit": "edit",
+}
+
 if settings.rate_limit_enabled:
     request_times = defaultdict(deque)
     rate_limit_lock = Lock()
 
     @app.middleware("http")
     async def limit_generation_requests(request, call_next):
-        # Only generation calls count; CORS preflight (OPTIONS) requests do not
-        if request.url.path != "/api/v1/generate" or request.method != "POST":
+        # CORS preflight (OPTIONS) requests do not count
+        limit = LIMITED_PATHS.get(request.url.path)
+        if limit is None or request.method != "POST":
             return await call_next(request)
 
         client_ip = request.client.host if request.client else "unknown"
@@ -58,7 +68,7 @@ if settings.rate_limit_enabled:
                     request_times[address].popleft()
                 if not request_times[address]:
                     del request_times[address]
-            recent_requests = request_times[client_ip]
+            recent_requests = request_times[limit, client_ip]
             if len(recent_requests) >= settings.rate_limit_requests:
                 retry_after = max(1, int(recent_requests[0] + settings.rate_limit_period - now))
                 return Response(

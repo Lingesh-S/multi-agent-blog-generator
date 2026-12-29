@@ -2,9 +2,9 @@
 
 import json
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 
 class GenerateRequest(BaseModel):
@@ -35,6 +35,29 @@ class GenerateResponse(BaseModel):
     sources: list[dict[str, str]]
     quality_score: float | None = None
     execution_time: dict[str, float]
+
+
+class EditRequest(BaseModel):
+    """A selected part of an article and what to do with it."""
+
+    model_config = {"extra": "forbid"}
+
+    action: Literal["rephrase", "shorten", "expand", "tone", "grammar", "thoughts"]
+    text: str = Field(min_length=1, max_length=6000, pattern=r"\S", description="Selected text as Markdown")
+    tone: str = Field(default="", max_length=100)
+    note: str = Field(default="", max_length=2000, description="What the author wants to add or change")
+    title: str = Field(default="", max_length=300)
+    before: str = Field(default="", max_length=1000)
+    after: str = Field(default="", max_length=1000)
+    sources: list[Annotated[str, Field(max_length=1000)]] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="after")
+    def require_details(self) -> "EditRequest":
+        if self.action == "tone" and not self.tone.strip():
+            raise ValueError("choose a tone")
+        if self.action == "thoughts" and not self.note.strip():
+            raise ValueError("write what you want to add")
+        return self
 
 
 class HealthResponse(BaseModel):

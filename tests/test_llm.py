@@ -208,3 +208,31 @@ def test_timeout_reaches_real_openai_client():
     provider = OpenAIProvider(model="gpt-4o", api_key="sk-test", timeout=12)
 
     assert provider.llm.request_timeout == 12
+
+
+@pytest.mark.parametrize(
+    "config, limit",
+    [
+        ({"provider": "ollama", "model": "llama3"}, "num_predict"),
+        ({"provider": "openai", "model": "gpt-4o", "api_key": "sk-test"}, "max_tokens"),
+    ],
+)
+def test_stream_yields_text_and_stops_the_model_when_closed(fake_models, monkeypatch, config, limit):
+    seen = {}
+
+    def stream(self, prompt):
+        seen.update(vars(self), prompt=prompt)
+        try:
+            for content in ("one ", "", [{"type": "text", "text": "two"}], "three"):
+                yield SimpleNamespace(content=content)
+        finally:
+            seen["closed"] = True
+
+    monkeypatch.setattr(FakeChatModel, "stream", stream, raising=False)
+
+    pieces = LLMProvider(config).stream("hi", temperature=0.1, max_tokens=50)
+    assert [next(pieces), next(pieces)] == ["one ", "two"]
+    pieces.close()
+
+    assert seen["closed"] is True
+    assert (seen["prompt"], seen["temperature"], seen[limit]) == ("hi", 0.1, 50)
