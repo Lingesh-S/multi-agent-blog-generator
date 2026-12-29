@@ -37,6 +37,23 @@ python -m src.cli.main generate \
   --output article.md
 ```
 
+To generate several posts, list them in a JSON file:
+
+```json
+{
+  "topics": [
+    {"topic": "Community solar", "audience": "local leaders", "word_count": 700, "output": "solar.md"},
+    {"topic": "Heat pumps", "tone": "casual", "requirements": "Compare running costs"}
+  ]
+}
+```
+
+```bash
+python -m src.cli.main batch topics.json
+```
+
+Only `topic` is required. Posts are saved as Markdown, to `output_<number>.md` when `output` is not set. A topic that fails is skipped and the rest still run, but the command then exits with status 1.
+
 Use `python -m src.cli.main check` to inspect configuration and optional provider connectivity.
 
 ## Generate over HTTP
