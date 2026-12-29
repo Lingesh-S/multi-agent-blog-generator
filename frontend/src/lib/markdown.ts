@@ -1,10 +1,9 @@
-import { getSchema, type JSONContent } from "@tiptap/react";
-import { Placeholder } from "@tiptap/extension-placeholder";
+import { generateHTML, getSchema, type JSONContent } from "@tiptap/react";
 import { TableKit } from "@tiptap/extension-table";
-import { Markdown, MarkdownManager } from "@tiptap/markdown";
+import { MarkdownManager } from "@tiptap/markdown";
 import { StarterKit } from "@tiptap/starter-kit";
 
-const formatting = [
+export const formatting = [
   StarterKit.configure({
     // The article title is the only first-level heading
     heading: { levels: [2, 3] },
@@ -13,12 +12,6 @@ const formatting = [
     link: { openOnClick: false, defaultProtocol: "https" },
   }),
   TableKit,
-];
-
-export const extensions = [
-  ...formatting,
-  Markdown,
-  Placeholder.configure({ placeholder: "Start writing" }),
 ];
 
 const manager = new MarkdownManager({ extensions: formatting });
@@ -97,6 +90,11 @@ export function markdownToDocument(markdown: string): JSONContent {
       content: paragraphs.map((text) => ({ type: "paragraph", content: [{ type: "text", text: text.trim() }] })),
     };
   }
+}
+
+/** Markdown as HTML for display; it only contains what the editor's own format allows */
+export function markdownToHtml(markdown: string): string {
+  return generateHTML(markdownToDocument(markdown), formatting);
 }
 
 /** Marks where a backslash belongs; the serializer would escape a real one */

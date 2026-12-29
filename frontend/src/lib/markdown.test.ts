@@ -1,6 +1,7 @@
 import { getSchema } from "@tiptap/react";
 import { expect, test } from "vitest";
-import { countWords, documentToMarkdown, extensions, fileName, markdownToDocument, safeLink } from "./markdown";
+import { extensions } from "./extensions";
+import { countWords, documentToMarkdown, fileName, markdownToDocument, safeLink } from "./markdown";
 
 const schema = getSchema(extensions);
 

@@ -1,11 +1,10 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { finishedSaving } from "./EditorPage";
 import { IDEAS } from "./ideas";
-import { api, BLANK, type ArticleRequest, type DraftSummary, type NewDraft } from "./lib/api";
+import { api, type ArticleRequest, BLANK, type DraftSummary, type LiveArticle, type NewDraft, TONES } from "./lib/api";
 import { markdownToDocument, wordLabel } from "./lib/markdown";
-import { Progress, rememberRun } from "./Progress";
+import { Progress } from "./Progress";
 
-const TONES = ["professional", "casual", "technical", "friendly"];
 const LENGTHS = [["Short", 400], ["Medium", 700], ["Long", 1200]] as const;
 const EMPTY: ArticleRequest = {
   topic: "", user_requirements: "", target_audience: "general", tone: "professional", word_count: 700,
@@ -23,13 +22,18 @@ function scrollPage(top: number) {
 export function Home({ onCreate }: { onCreate: (draft: NewDraft) => void }) {
   const [form, setForm] = useState(EMPTY);
   const [writing, setWriting] = useState<ArticleRequest | null>(null);
+  const [live, setLive] = useState<LiveArticle>({ steps: [], title: "", text: "" });
   const [error, setError] = useState("");
+  const abort = useRef<AbortController>(undefined);
   const topic = useRef<HTMLTextAreaElement>(null);
   const result = useRef<HTMLElement>(null);
   const errorBox = useRef<HTMLParagraphElement>(null);
   const change = (fields: Partial<ArticleRequest>) => setForm((current) => ({ ...current, ...fields }));
 
-  useEffect(() => { document.title = "Fieldnotes"; }, []);
+  useEffect(() => {
+    document.title = "Fieldnotes";
+    return () => abort.current?.abort();
+  }, []);
   useEffect(() => {
     if (error) errorBox.current?.scrollIntoView({ block: "center" });
   }, [error]);
@@ -41,11 +45,13 @@ export function Home({ onCreate }: { onCreate: (draft: NewDraft) => void }) {
   const generate = async (event: FormEvent) => {
     event.preventDefault();
     const request = { ...form, target_audience: form.target_audience.trim() || "general" };
+    const controller = new AbortController();
+    abort.current = controller;
     setError("");
+    setLive({ steps: [], title: "", text: "" });
     setWriting(request);
     try {
-      const article = await api.generate(request);
-      rememberRun(article, request.word_count);
+      const article = await api.generate(request, controller.signal, setLive);
       onCreate({
         title: article.title.slice(0, 300),
         content: markdownToDocument(article.content),
@@ -55,7 +61,7 @@ export function Home({ onCreate }: { onCreate: (draft: NewDraft) => void }) {
         quality_score: article.quality_score,
       });
     } catch (problem) {
-      setError(message(problem));
+      if (!controller.signal.aborted) setError(message(problem));
       setWriting(null);
     }
   };
@@ -137,7 +143,7 @@ export function Home({ onCreate }: { onCreate: (draft: NewDraft) => void }) {
 
       <section ref={result} className="result" aria-label="Drafts and ideas" aria-busy={writing !== null}>
         <p className="visually-hidden" role="status">{writing ? "Writing your article. This can take a minute or more." : ""}</p>
-        {writing ? <Progress request={writing} /> : (
+        {writing ? <Progress request={writing} live={live} onStop={() => abort.current?.abort()} /> : (
           <div className="view">
             <Drafts />
             <section className="block">
