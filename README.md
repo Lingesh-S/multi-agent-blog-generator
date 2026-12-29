@@ -11,6 +11,8 @@ Research a topic and turn it into an edited blog post with a coordinated team of
 - Caches successful search results with configurable TTL and size limits.
 - Drops repeated links from search results so sources are cited once.
 - Opens every article in an editor with formatting, autosave and Markdown export, or lets you start from a blank page.
+- Rewrites selected text on request: rephrase, shorten, expand, fix grammar, change tone, or work in your own thoughts. You accept or reject each change.
+- Shows the article and the current step live while it is being written.
 - Includes a responsive web app, REST API, CLI, Docker setup, and optional Prometheus metrics.
 
 ## Quick start
@@ -50,6 +52,13 @@ python -m src.cli.main generate --topic "Community solar" --audience "local lead
 ```
 
 The response includes the article title and content, metadata, research sources, quality score, and per-agent execution times. Inputs are validated; provider/workflow failures return an error response. Interactive API docs are available at `/docs`, and `/health` reports service liveness. Generation requests are rate-limited in memory per client process; use an API gateway or shared limiter when deploying multiple workers.
+
+Two endpoints answer with server-sent events, so a client can show text as it is written:
+
+- `POST /api/v1/generate/stream` takes the same body as `/generate` and sends `agent`, `text` and `title` events, then `done` with the article.
+- `POST /api/v1/edit` rewrites a piece of text. Send an `action` (`rephrase`, `shorten`, `expand`, `grammar`, `tone` or `thoughts`) and the `text`; `tone` also needs a `tone`, and `thoughts` a `note`. It sends `text` events, then `done` with the final text.
+
+Both send `error` with a `detail` if something fails, and closing the connection stops the model. Articles and edits are rate-limited separately.
 
 Drafts are stored under `/api/v1/drafts` with the usual list, create, read, save and delete requests. A save must include the version it started from and gets a `409` response if the draft was changed in the meantime. There are no user accounts, so anyone who can reach the server can read and change its drafts; keep it on your own machine or behind a login.
 
