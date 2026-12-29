@@ -120,7 +120,7 @@ def test_batch_continues_after_error_with_brackets(orchestrator, monkeypatch, tm
 
     result = CliRunner().invoke(cli_main.cli, ["batch", str(config)])
 
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 1, result.output
     assert result.output.count("bad reply [/INST]") == 2
     assert len(orchestrator.calls) == 2
 
@@ -140,11 +140,46 @@ def test_batch_processes_topics_and_continues_after_errors(orchestrator, tmp_pat
 
     result = CliRunner().invoke(cli_main.cli, ["batch", str(config)])
 
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 1, result.output
     assert first.read_text(encoding="utf-8").startswith("# Café culture")
     assert not (tmp_path / "broken.md").exists()
     assert orchestrator.calls[0]["target_audience"] == "travellers"
     assert orchestrator.calls[1]["word_count"] == 500
+
+
+def test_batch_succeeds_when_every_post_is_saved(orchestrator, tmp_path):
+    config = tmp_path / "batch.json"
+    outputs = [tmp_path / "coffee.md", tmp_path / "tea.md"]
+    config.write_text(
+        json.dumps({"topics": [{"topic": path.stem, "output": str(path)} for path in outputs]}),
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(cli_main.cli, ["batch", str(config)])
+
+    assert result.exit_code == 0, result.output
+    assert "Saved 2 of 2 posts" in result.output
+    assert "Batch processing complete!" in result.output
+    assert all(path.exists() for path in outputs)
+
+
+def test_batch_reports_how_many_posts_are_missing(orchestrator, tmp_path):
+    config = tmp_path / "batch.json"
+    config.write_text(
+        json.dumps({"topics": [
+            {"topic": "Coffee", "output": str(tmp_path / "coffee.md")},
+            {"topic": "Broken topic"},
+            {"topic": "Tea", "word_count": 10},
+        ]}),
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(cli_main.cli, ["batch", str(config)])
+
+    assert result.exit_code == 1
+    assert "Saved 1 of 3 posts" in result.output
+    assert "2 of 3 topics were not generated" in result.output
+    assert "Batch processing complete!" not in result.output
 
 
 def test_batch_with_no_topics(orchestrator, tmp_path):
@@ -197,7 +232,7 @@ def test_batch_skips_entries_without_topic(orchestrator, tmp_path):
 
     result = CliRunner().invoke(cli_main.cli, ["batch", str(config)])
 
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 1, result.output
     assert result.output.count('missing a "topic"') == 2
     assert [call["topic"] for call in orchestrator.calls] == ["Coffee"]
     assert output.exists()
@@ -226,7 +261,7 @@ def test_batch_skips_entries_with_invalid_word_count(orchestrator, tmp_path):
 
     result = CliRunner().invoke(cli_main.cli, ["batch", str(config)])
 
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 1, result.output
     assert result.output.count("word_count must be") == 2
     assert [call["topic"] for call in orchestrator.calls] == ["Coffee"]
     assert orchestrator.calls[0]["word_count"] == 800

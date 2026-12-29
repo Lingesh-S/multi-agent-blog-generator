@@ -194,6 +194,7 @@ def batch(config_file):
     orchestrator = IterativeOrchestrator()
 
     # Process each topic
+    saved = 0
     for idx, topic_config in enumerate(topics, 1):
         console.print(f"\n[bold cyan]Processing {idx}/{len(topics)}[/bold cyan]")
 
@@ -226,12 +227,17 @@ def batch(config_file):
             output_file = topic_config.get("output", f"output_{idx}.md")
             _save_output(result, output_file, "markdown")
 
+            saved += 1
             console.print(f"[green]✓ Saved to {escape(str(output_file))}[/green]")
 
         except Exception as e:
             console.print(f"[red]✗ Error: {escape(str(e))}[/red]")
 
-    console.print("\n[bold green]Batch processing complete![/bold green]")
+    console.print(f"\n[bold]Saved {saved} of {len(topics)} posts[/bold]")
+    if saved < len(topics):
+        # Exit with an error so scripts can tell that some posts are missing
+        raise click.ClickException(f"{len(topics) - saved} of {len(topics)} topics were not generated")
+    console.print("[bold green]Batch processing complete![/bold green]")
 
 
 def _with_default_tag(model: str) -> str:
