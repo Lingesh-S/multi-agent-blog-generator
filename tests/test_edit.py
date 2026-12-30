@@ -174,9 +174,11 @@ class FakeOrchestrator:
 def generate(monkeypatch, error=None):
     orchestrator = FakeOrchestrator()
     orchestrator.error = error
-    monkeypatch.setattr(app_module.app.state, "orchestrator", orchestrator, raising=False)
     app_module.request_times.clear()
-    return events(TestClient(app_module.app).post("/api/v1/generate/stream", json={"topic": "Community solar"}))
+    # Undone after each call: pytest 9.2 cannot undo two patches of the same app.state attribute
+    with monkeypatch.context() as patch:
+        patch.setattr(app_module.app.state, "orchestrator", orchestrator, raising=False)
+        return events(TestClient(app_module.app).post("/api/v1/generate/stream", json={"topic": "Community solar"}))
 
 
 def test_article_stream_ends_with_the_article(monkeypatch):
