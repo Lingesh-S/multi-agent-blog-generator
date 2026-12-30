@@ -42,3 +42,14 @@ def test_search_keeps_links_that_differ_by_query_string():
     results = tool.search("topic")
 
     assert len(results) == 2
+
+
+def test_search_drops_links_that_differ_only_by_surrounding_whitespace():
+    tool = make_tool([
+        {"title": "First", "link": "https://example.com/post"},
+        {"title": "Padded", "link": "  https://example.com/post \n"},
+    ])
+
+    results = tool.search("topic")
+
+    assert [item["title"] for item in results] == ["First"]
