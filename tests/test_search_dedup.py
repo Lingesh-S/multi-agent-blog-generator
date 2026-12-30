@@ -53,3 +53,25 @@ def test_search_drops_links_that_differ_only_by_surrounding_whitespace():
     results = tool.search("topic")
 
     assert [item["title"] for item in results] == ["First"]
+
+
+def test_search_drops_links_that_differ_only_by_fragment():
+    tool = make_tool([
+        {"title": "Top", "link": "https://example.com/post"},
+        {"title": "Section", "link": "https://example.com/post#intro"},
+    ])
+
+    results = tool.search("topic")
+
+    assert [item["title"] for item in results] == ["Top"]
+
+
+def test_search_keeps_links_that_differ_by_scheme():
+    tool = make_tool([
+        {"title": "Secure", "link": "https://example.com/post"},
+        {"title": "Plain", "link": "http://example.com/post"},
+    ])
+
+    results = tool.search("topic")
+
+    assert len(results) == 2
