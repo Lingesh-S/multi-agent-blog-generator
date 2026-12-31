@@ -280,13 +280,17 @@ class SearchTool:
         for result in results:
             link = (result.get("link") or "").strip()
             if link:
-                parts = urlsplit(link)
-                key = (
-                    parts.scheme.lower(),
-                    parts.netloc.lower(),
-                    parts.path.rstrip("/"),
-                    parts.query,
-                )
+                try:
+                    parts = urlsplit(link)
+                    key = (
+                        parts.scheme.lower(),
+                        parts.netloc.lower(),
+                        parts.path.rstrip("/"),
+                        parts.query,
+                    )
+                except ValueError:
+                    # One malformed link should not lose the other results
+                    key = link
                 if key in seen:
                     continue
                 seen.add(key)
