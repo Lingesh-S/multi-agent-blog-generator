@@ -124,3 +124,28 @@ def test_unwritable_location_returns_503(use_store, tmp_path):
     client = use_store(DraftStore(f"sqlite:///{(blocker / 'x.db').as_posix()}"))
 
     assert client.get("/api/v1/drafts").status_code == 503
+
+
+@pytest.mark.parametrize("method", ["GET", "POST", "PUT", "DELETE"])
+def test_browsers_on_allowed_origins_can_use_every_draft_method(client, method):
+    origin = app_module.settings.cors_origins[0]
+    headers = {
+        "Origin": origin,
+        "Access-Control-Request-Method": method,
+        "Access-Control-Request-Headers": "content-type",
+    }
+
+    response = client.options("/api/v1/drafts/some-id", headers=headers)
+
+    assert response.status_code == 200, response.text
+    assert response.headers["access-control-allow-origin"] == origin
+    assert method in response.headers["access-control-allow-methods"]
+
+
+def test_preflight_from_unknown_origin_is_rejected(client):
+    headers = {"Origin": "https://unknown.example", "Access-Control-Request-Method": "DELETE"}
+
+    response = client.options("/api/v1/drafts/some-id", headers=headers)
+
+    assert response.status_code == 400
+    assert "access-control-allow-origin" not in response.headers
