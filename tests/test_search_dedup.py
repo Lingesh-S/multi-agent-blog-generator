@@ -75,3 +75,25 @@ def test_search_keeps_links_that_differ_by_scheme():
     results = tool.search("topic")
 
     assert len(results) == 2
+
+
+def test_search_keeps_other_results_when_a_link_is_malformed():
+    tool = make_tool([
+        {"title": "Broken", "link": "http://[broken"},
+        {"title": "Good", "link": "https://example.com/post"},
+    ])
+
+    results = tool.search("topic")
+
+    assert [item["title"] for item in results] == ["Broken", "Good"]
+
+
+def test_search_drops_repeated_malformed_links():
+    tool = make_tool([
+        {"title": "Broken", "link": "http://[broken"},
+        {"title": "Broken again", "link": "http://[broken"},
+    ])
+
+    results = tool.search("topic")
+
+    assert [item["title"] for item in results] == ["Broken"]
