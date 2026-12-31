@@ -10,6 +10,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Any
 
+from src.state.progress import report
 from src.state.schema import AgentState, AgentStatus
 
 
@@ -62,6 +63,8 @@ class BaseAgent(ABC):
 
         try:
             self.logger.info(f"{self.name} starting execution #{self.execution_count}")
+
+            report("agent", agent=self.name)
 
             # Update agent status to in_progress
             self._update_status(state, AgentStatus.IN_PROGRESS)

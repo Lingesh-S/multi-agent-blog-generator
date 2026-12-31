@@ -6,6 +6,8 @@ Provides unified interface for different LLM providers.
 
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Iterator
+from contextlib import closing
 
 from src.config import get_llm_config
 
@@ -40,6 +42,25 @@ class BaseLLMProvider(ABC):
     ) -> str:
         """Generate text completion"""
         pass
+
+    @abstractmethod
+    def stream(
+        self,
+        prompt: str,
+        temperature: float = 0.7,
+        max_tokens: int = 2000
+    ) -> Iterator[str]:
+        """Generate text completion piece by piece"""
+        pass
+
+
+def _stream_text(llm, prompt: str) -> Iterator[str]:
+    """Yield the text of a chat model's reply; closing it also stops the model"""
+    with closing(llm.stream(prompt)) as chunks:
+        for chunk in chunks:
+            text = _content_to_text(chunk.content)
+            if text:
+                yield text
 
 
 class OllamaProvider(BaseLLMProvider):
@@ -103,6 +124,22 @@ class OllamaProvider(BaseLLMProvider):
             self.logger.error(f"Ollama generation failed: {str(e)}")
             raise
 
+    def stream(
+        self,
+        prompt: str,
+        temperature: float = 0.7,
+        max_tokens: int = 2000
+    ) -> Iterator[str]:
+        """Generate completion using Ollama, yielding text as it is written"""
+        try:
+            yield from _stream_text(
+                self.llm.model_copy(update={"temperature": temperature, "num_predict": max_tokens}),
+                prompt
+            )
+        except Exception as e:
+            self.logger.error(f"Ollama generation failed: {str(e)}")
+            raise
+
 
 class OpenAIProvider(BaseLLMProvider):
     """OpenAI API provider"""
@@ -148,6 +185,22 @@ class OpenAIProvider(BaseLLMProvider):
             response = llm.invoke(prompt)
             return _content_to_text(response.content)
 
+        except Exception as e:
+            self.logger.error(f"OpenAI generation failed: {str(e)}")
+            raise
+
+    def stream(
+        self,
+        prompt: str,
+        temperature: float = 0.7,
+        max_tokens: int = 2000
+    ) -> Iterator[str]:
+        """Generate completion using OpenAI, yielding text as it is written"""
+        try:
+            yield from _stream_text(
+                self.llm.model_copy(update={"temperature": temperature, "max_tokens": max_tokens}),
+                prompt
+            )
         except Exception as e:
             self.logger.error(f"OpenAI generation failed: {str(e)}")
             raise
@@ -224,4 +277,17 @@ class LLMProvider:
             prompt=prompt,
             temperature=temp,
             max_tokens=tokens
+        )
+
+    def stream(
+        self,
+        prompt: str,
+        temperature: float | None = None,
+        max_tokens: int | None = None
+    ) -> Iterator[str]:
+        """Same as generate, but yields the text piece by piece"""
+        return self.provider.stream(
+            prompt=prompt,
+            temperature=temperature if temperature is not None else self.default_temperature,
+            max_tokens=max_tokens if max_tokens is not None else self.default_max_tokens
         )

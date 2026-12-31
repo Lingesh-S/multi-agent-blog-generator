@@ -10,6 +10,7 @@ from src.agents.orchestrator import (
     MultiAgentOrchestrator,
     WorkflowExecutionError,
 )
+from src.state.progress import listening, report
 from src.state.schema import AgentStatus
 
 
@@ -258,3 +259,15 @@ def test_iterative_orchestrator_works_without_editor(agents, monkeypatch):
 
     assert agents["writer"].calls == 1
     assert result["blog_post"] == "A finished post."
+
+
+def test_progress_reaches_only_the_run_that_asked_for_it(agents):
+    agents["writer"].update = lambda state: report("text", text=state["topic"]) or {"blog_post": "Post"}
+    flow = MultiAgentOrchestrator()
+    events = []
+
+    with listening(events.append):
+        flow.run(topic="Community solar")
+    flow.run(topic="Another topic")
+
+    assert events == [{"type": "text", "text": "Community solar"}]

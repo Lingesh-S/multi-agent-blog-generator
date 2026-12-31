@@ -19,7 +19,7 @@ A model can draft a blog post in a minute, but people often cannot publish it as
 - One form generates a complete article: the researcher searches the web, the writer drafts and the editor scores the draft.
 - Sources are listed under the article, but claims are not linked to them.
 - Every article opens in an editor. Drafts are saved automatically and can be exported as Markdown.
-- The article appears only when it is finished.
+- Articles appear live while they are written, and selected text can be rewritten with a change you accept or reject.
 - The same workflow is available from the web app, API and command line, with Ollama or OpenAI.
 
 ## What will make it stand out
@@ -38,9 +38,9 @@ Rephrasing and next-word prediction are expected in a modern editor. The differe
 | Phase | Status |
 | --- | --- |
 | 1. The editor | Done |
-| 2. Edit selected text with AI | Next |
+| 2. Edit selected text with AI | Done |
 | 3. Next-word prediction | Planned |
-| 4. Source checking | Planned |
+| 4. Source checking | Next |
 | 5. Your voice and publishing | Planned |
 
 Suggested build order: 1, 2, 4, 3, 5. Source checking is the main reason to use this project, so it comes before next-word prediction.
@@ -63,10 +63,10 @@ Suggested build order: 1, 2, 4, 3, 5. Source checking is the main reason to use 
 
 **Goal:** improve any part without leaving the page.
 
-- [ ] Menu on selected text: rephrase, shorten, expand, change tone, fix grammar
-- [ ] "Add my thoughts" box that works your idea into the selected text
-- [ ] Old and new text shown together, with accept, reject and try again
-- [ ] Full articles appear as they are written, with real progress steps
+- [x] Menu on selected text: rephrase, shorten, expand, change tone, fix grammar
+- [x] "Add my thoughts" box that works your idea into the selected text
+- [x] Old and new text shown together, with accept, reject and try again
+- [x] Full articles appear as they are written, with real progress steps
 
 **Technology:** streaming from FastAPI with server-sent events, custom Tiptap extensions for the menu and the change view.
 

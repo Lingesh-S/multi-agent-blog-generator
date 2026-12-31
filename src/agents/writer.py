@@ -4,10 +4,12 @@ Writer Agent
 Responsible for drafting blog posts based on research data.
 """
 
+from contextlib import closing
 from typing import Any
 
 from src.agents.base import BaseAgent
 from src.config import get_settings
+from src.state.progress import has_listener, report
 from src.state.schema import AgentState
 from src.tools.llm import LLMProvider
 
@@ -77,10 +79,11 @@ class WriterAgent(BaseAgent):
             )
 
         # Generate blog post
-        blog_post = self.llm.generate(prompt).strip()
+        blog_post = self._write(prompt).strip()
 
         # Generate title
         title = self._generate_title(topic, blog_post)
+        report("title", title=title)
 
         # Extract metadata
         metadata = self._extract_metadata(blog_post)
@@ -103,6 +106,18 @@ class WriterAgent(BaseAgent):
             "blog_metadata": metadata,
             "draft_iterations": draft_iterations
         }
+
+    def _write(self, prompt: str) -> str:
+        """Generate the draft, reporting the text as it arrives if someone is listening"""
+        if not has_listener():
+            return self.llm.generate(prompt)
+
+        pieces = []
+        with closing(self.llm.stream(prompt)) as stream:
+            for piece in stream:
+                pieces.append(piece)
+                report("text", text=piece)
+        return "".join(pieces)
 
     def _build_revision_prompt(
         self,

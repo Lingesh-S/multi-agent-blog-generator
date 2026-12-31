@@ -1,7 +1,9 @@
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { AiEdits } from "./AiEdits";
 import { api, type Draft, type NewDraft, type Source } from "./lib/api";
-import { countWords, documentToMarkdown, extensions, fileName, safeLink, wordLabel } from "./lib/markdown";
+import { extensions } from "./lib/extensions";
+import { countWords, documentToMarkdown, fileName, safeLink, wordLabel } from "./lib/markdown";
 import { Saver, type SaveState } from "./lib/saver";
 import { Toolbar } from "./Toolbar";
 
@@ -219,6 +221,7 @@ function DraftEditor({ draft }: { draft: Draft | NewDraft }) {
           {draft.quality_score !== null && <li>Scored {Math.round(draft.quality_score * 100)}% when generated</li>}
         </ul>
         <EditorContent editor={editor} className="article-content" />
+        <AiEdits editor={editor} title={title} sources={draft.sources} onNotice={setNotice} />
       </div>
       {!!draft.sources.length && <Sources sources={draft.sources} />}
     </main>

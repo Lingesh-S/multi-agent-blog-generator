@@ -1,4 +1,7 @@
 import type { JSONContent } from "@tiptap/react";
+import { stream } from "./stream";
+
+export const TONES = ["professional", "casual", "technical", "friendly"];
 
 export interface Source {
   url?: string;
@@ -49,7 +52,24 @@ export interface Article {
   content: string;
   sources: Source[];
   quality_score: number | null;
-  execution_time: Record<string, number>;
+}
+
+/** What is known about an article while it is being written */
+export interface LiveArticle {
+  steps: { agent: string; at: number }[];
+  title: string;
+  text: string;
+}
+
+export interface EditRequest {
+  action: "rephrase" | "shorten" | "expand" | "tone" | "grammar" | "thoughts";
+  text: string;
+  tone: string;
+  note: string;
+  title: string;
+  before: string;
+  after: string;
+  sources: string[];
 }
 
 export class ApiError extends Error {
@@ -89,7 +109,19 @@ async function request<Result>(path: string, method = "GET", body?: unknown): Pr
 }
 
 export const api = {
-  generate: (body: ArticleRequest) => request<Article>("/generate", "POST", body),
+  async generate(body: ArticleRequest, signal: AbortSignal, onChange: (change: (live: LiveArticle) => LiveArticle) => void) {
+    const done = await stream("/generate/stream", body, signal, (text) => onChange((live) => ({ ...live, text })), (event, restart) => {
+      if (event.type === "title") onChange((live) => ({ ...live, title: String(event.title) }));
+      if (event.type !== "agent") return;
+      // A second Writer step revises the article from the start
+      if (event.agent === "Writer") restart();
+      onChange((live) => ({ ...live, steps: [...live.steps, { agent: String(event.agent), at: Date.now() }] }));
+    });
+    return done.article as Article;
+  },
+  async edit(body: EditRequest, signal: AbortSignal, onText: (text: string) => void) {
+    return String((await stream("/edit", body, signal, onText)).text);
+  },
   listDrafts: () => request<DraftSummary[]>("/drafts"),
   getDraft: (id: string) => request<Draft>(`/drafts/${id}`),
   createDraft: (draft: NewDraft) => request<Draft>("/drafts", "POST", draft),

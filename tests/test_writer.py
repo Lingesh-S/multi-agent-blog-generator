@@ -3,6 +3,7 @@
 
 from src.agents import writer
 from src.agents.writer import WriterAgent, WriterAgentWithRevision
+from src.state.progress import listening
 from src.state.schema import AgentStatus
 
 
@@ -146,3 +147,25 @@ def test_revision_prompt_keeps_user_requirements(monkeypatch):
 
     prompt, _ = llm.prompts[0]
     assert "ADDITIONAL REQUIREMENTS:\nmention open source tools" in prompt
+
+
+class StreamingLLM(FakeLLM):
+    def stream(self, prompt, **kwargs):
+        yield from self.generate(prompt, **kwargs).split("|")
+
+
+def test_writer_reports_the_draft_while_it_is_written(monkeypatch):
+    llm = StreamingLLM(["One |two.", "A Title That Is Long Enough"])
+    monkeypatch.setattr(writer, "LLMProvider", lambda: llm)
+    events = []
+
+    with listening(events.append):
+        result = WriterAgent()({"topic": "AI", "research_data": ["fact"]})
+
+    assert result["blog_post"] == "One two."
+    assert events == [
+        {"type": "agent", "agent": "Writer"},
+        {"type": "text", "text": "One "},
+        {"type": "text", "text": "two."},
+        {"type": "title", "title": "A Title That Is Long Enough"},
+    ]

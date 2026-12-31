@@ -12,6 +12,7 @@ The Multi-Agent Blog Generator researches a topic, drafts an article, and review
 ## Interfaces
 
 - Web app at `/` with generation controls, an article editor, saved drafts, source links, and Markdown export.
+- `POST /api/v1/generate/stream` and `POST /api/v1/edit`, which stream text as it is written.
 - `/api/v1/drafts` to list, create, read, save, and delete drafts.
 - `POST /api/v1/generate` with validated input and structured output.
 - `GET /health`, interactive OpenAPI docs at `/docs`, and optional Prometheus metrics at `/metrics`.
@@ -26,7 +27,7 @@ The in-memory cache and rate limiter are local to each process. Multi-worker dep
 
 ## Repository layout
 
-- `src/agents/`: researcher, writer, editor, and workflow graph.
+- `src/agents/`: researcher, writer, editor, writing assistant, and workflow graph.
 - `frontend/`: React editor, built into `src/api/static/app`.
 - `src/api/`: FastAPI routes and request/response models.
 - `src/cli/`: command-line entry point and output formatting.
