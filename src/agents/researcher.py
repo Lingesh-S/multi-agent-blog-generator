@@ -166,8 +166,8 @@ class ResearcherAgent(BaseAgent):
         extracted = []
 
         for idx, result in enumerate(results):
-            snippet = result.get("snippet", "")
-            title = result.get("title", "")
+            snippet = result.get("snippet") or ""
+            title = result.get("title") or ""
 
             if snippet:
                 # Format with source attribution
@@ -189,11 +189,12 @@ class ResearcherAgent(BaseAgent):
         """
         sources = []
 
+        # Providers can send null for a field; the API only accepts text
         for result in results:
             source = {
-                "url": result.get("link", ""),
-                "title": result.get("title", ""),
-                "snippet": result.get("snippet", "")
+                "url": result.get("link") or "",
+                "title": result.get("title") or "",
+                "snippet": result.get("snippet") or ""
             }
             sources.append(source)
 
