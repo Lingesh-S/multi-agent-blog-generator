@@ -4,6 +4,7 @@ import pytest
 
 from src.agents import researcher
 from src.agents.researcher import ResearcherAgent
+from src.api.schemas import GenerateResponse
 from src.state.schema import AgentStatus, ResearchQuality
 
 
@@ -123,3 +124,35 @@ def test_researcher_falls_back_when_results_have_no_snippets():
 
     assert result["research_data"][0].startswith("No research data available")
     assert result["research_sources"][0]["url"] == "https://example.com"
+
+
+def test_researcher_replaces_null_result_fields_with_empty_text():
+    results = [
+        {"title": None, "link": "https://example.com/a", "snippet": "Useful fact"},
+        {"title": "No details", "link": None, "snippet": None},
+    ]
+    agent = make_agent([results])
+
+    result = agent({"topic": "AI"})
+
+    assert result["research_data"] == ["[Source 1] \nUseful fact"]
+    assert result["research_sources"] == [
+        {"url": "https://example.com/a", "title": "", "snippet": "Useful fact"},
+        {"url": "", "title": "No details", "snippet": ""},
+    ]
+
+
+def test_sources_with_null_fields_fit_the_api_response():
+    agent = make_agent([[{"title": None, "link": "https://example.com", "snippet": "Useful fact"}]])
+
+    result = agent({"topic": "AI"})
+    response = GenerateResponse(
+        topic="AI",
+        title="About AI",
+        content="Article",
+        metadata={},
+        sources=result["research_sources"],
+        execution_time=result["execution_time"],
+    )
+
+    assert response.sources[0]["url"] == "https://example.com"
